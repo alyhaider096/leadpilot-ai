@@ -6,9 +6,9 @@
 
 - `GET /` returns service information.
 - `GET /health` returns process health, without checking external services.
-- `POST /api/email-validation/validate` checks email syntax with Zod. Example request: `{ "email": "person@example.com" }`. It returns `email`, `valid`, and a `reason` when invalid. DNS and MX checks are not implemented yet.
+- `POST /api/email-validation/validate` checks email syntax with Zod and the recipient domain's MX records. Example request: `{ "email": "person@example.com" }`. It returns `email`, `valid`, `checks.syntax`, `checks.mx`, and a `reason` when validation fails. `checks.mx` is `null` when DNS is unavailable after retries.
 
-The current backend is organized into a root app module and a separate `EmailValidationModule` with its own controller, service, and test. There is no frontend yet.
+The current backend has separate `EmailValidationModule` and `DnsValidationModule` modules with their own services and tests. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. There is no frontend yet.
 
 ## Planned Features
 
@@ -70,14 +70,15 @@ src/
 ├── main.ts                 # Application entry point
 ├── app.module.ts           # Root module
 ├── app.controller.ts       # Service information and health endpoints
-└── email-validation/       # Syntax validation module, controller, service, test
+├── dns-validation/         # MX lookup, retries, and process-local cache
+└── email-validation/       # Email syntax and domain validation API
 ```
 
 ## API Endpoints
 
 - `GET /` - Service information
 - `GET /health` - Health check endpoint
-- `POST /api/email-validation/validate` - Validate email syntax
+- `POST /api/email-validation/validate` - Validate email syntax and MX records
 
 Campaign and dashboard endpoints are planned but not implemented.
 

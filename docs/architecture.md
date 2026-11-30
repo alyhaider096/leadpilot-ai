@@ -5,7 +5,8 @@ The implementation is TypeScript throughout the NestJS backend. Build each modul
 | Module | Responsibility | Status |
 | --- | --- | --- |
 | `AppModule` | Application configuration and root endpoints | Implemented |
-| `EmailValidationModule` | Email syntax checks; later DNS and MX verification | Syntax only |
+| `EmailValidationModule` | Email syntax and recipient domain validation API | Implemented |
+| `DnsValidationModule` | MX lookup, retries, and 24-hour process-local cache | Implemented; Redis cache and rate limits planned |
 | Contacts | Contact records, status, and health | Planned |
 | Campaigns | Campaign lifecycle, limits, and recipient selection | Planned |
 | Email delivery | Provider adapter, sending, and event logging | Planned |

@@ -6,7 +6,7 @@ export class EmailValidationController {
   constructor(private readonly validation: EmailValidationService) {}
 
   @Post('validate')
-  validate(@Body() body: { email?: unknown }) {
+  async validate(@Body() body: { email?: unknown }) {
     return this.validation.validate(body?.email);
   }
 }
