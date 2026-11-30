@@ -3,6 +3,7 @@ import { z } from 'zod';
 const modelParametersSchema = z.object({
   provider: z.literal('ollama'),
   name: z.string().min(1),
+  parameterCountB: z.number().positive(),
   temperature: z.number().min(0).max(2),
   topP: z.number().gt(0).lte(1),
   numCtx: z.number().int().min(1024).max(32768),
@@ -22,9 +23,10 @@ export type AgentProfile = z.infer<typeof agentProfileSchema>;
 
 const model = (temperature: number) => ({
   provider: 'ollama' as const,
-  name: 'qwen3:4b',
+  name: 'qwen3:4b-instruct',
+  parameterCountB: 4,
   temperature,
-  topP: 0.9,
+  topP: 0.8,
   numCtx: 4096,
 });
 

@@ -24,7 +24,7 @@ The current backend has separate `EmailValidationModule`, `DnsValidationModule`,
 ## Technology Stack
 
 - **In use**: NestJS, TypeScript, Zod, and LangGraph for email verification
-- **Planned**: PostgreSQL with Prisma, BullMQ with Redis, Gmail API, and Ollama
+- **Planned**: Next.js and React with TypeScript and Tailwind CSS for the frontend; PostgreSQL with Prisma, BullMQ with Redis, Gmail API, and Ollama for later backend features
 
 ## Prerequisites
 
@@ -39,7 +39,7 @@ npm install
 
 ```
 
-The current verification workflow needs no external service or `.env` file. The proposed Qwen3 4B parameters are configuration data only; Ollama and the model are not installed or invoked by this workflow. Prisma scripts are present for later work, but there is no schema or migration yet.
+The current verification workflow needs no external service or `.env` file. The proposed Qwen3 4B parameters are configuration data only; this workflow does not invoke Ollama. Prisma scripts are present for later work, but there is no schema or migration yet.
 
 ## Running the Application
 
@@ -88,7 +88,7 @@ src/
 
 Campaign and dashboard endpoints are planned but not implemented.
 
-See the [module map](docs/architecture.md) and [agent parameters](docs/agents.md) for the planned boundaries.
+See the [module map](docs/architecture.md), [agent parameters](docs/agents.md), [local model setup](docs/local-models.md), and [frontend direction](docs/frontend.md) for the planned boundaries.
 
 ## License
 
