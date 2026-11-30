@@ -7,23 +7,24 @@
 - `GET /` returns service information.
 - `GET /health` returns process health, without checking external services.
 - `POST /api/email-validation/validate` checks email syntax with Zod and the recipient domain's MX records. Example request: `{ "email": "person@example.com" }`. It returns `email`, `valid`, `checks.syntax`, `checks.mx`, and a `reason` when validation fails. `checks.mx` is `null` when DNS is unavailable after retries.
+- `GET /api/agents/profiles` lists the agent roles, status, allowed tools, approval flags, and starting model parameters. Only the email verification workflow is active.
 
-The current backend has separate `EmailValidationModule` and `DnsValidationModule` modules with their own services and tests. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. There is no frontend yet.
+The current backend has separate `EmailValidationModule`, `DnsValidationModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. There is no frontend yet.
 
 ## Planned Features
 
 - **Email Verification**: Pre-send validation with syntax, DNS, and MX record checks
 - **Bounce Detection**: Automated detection and classification of hard/soft bounces
 - **Suppression Management**: Intelligent contact health tracking and suppression lists
-- **LangGraph Agents**: Multi-agent workflows for email verification, bounce detection, and suppression
+- **Additional Agents**: Orchestration, research, qualification, outreach, conversation, meeting, CRM intelligence, bounce detection, and suppression
 - **AI Classification**: Ollama-powered bounce reason classification (Qwen3 4B/8B)
 - **Campaign Management**: Sending limits, duplicate prevention, and background processing
 - **Deliverability Dashboard**: Comprehensive metrics and reputation monitoring
 
 ## Technology Stack
 
-- **In use**: NestJS, TypeScript, and Zod
-- **Planned**: PostgreSQL with Prisma, BullMQ with Redis, Gmail API, Ollama, and LangGraph
+- **In use**: NestJS, TypeScript, Zod, and LangGraph for email verification
+- **Planned**: PostgreSQL with Prisma, BullMQ with Redis, Gmail API, and Ollama
 
 ## Prerequisites
 
@@ -38,7 +39,7 @@ npm install
 
 ```
 
-The current syntax validation module needs no external service or `.env` file. Prisma scripts are present for later work, but there is no schema or migration yet.
+The current verification workflow needs no external service or `.env` file. The proposed Qwen3 4B parameters are configuration data only; Ollama and the model are not installed or invoked by this workflow. Prisma scripts are present for later work, but there is no schema or migration yet.
 
 ## Running the Application
 
@@ -57,6 +58,9 @@ npm run start:prod
 # Unit tests
 npm test
 
+# Compiled LangGraph workflow integration test
+npm run test:agent
+
 # Test coverage
 npm run test:cov
 ```
@@ -70,6 +74,7 @@ src/
 ├── main.ts                 # Application entry point
 ├── app.module.ts           # Root module
 ├── app.controller.ts       # Service information and health endpoints
+├── agents/                 # Profiles and LangGraph email verification agent
 ├── dns-validation/         # MX lookup, retries, and process-local cache
 └── email-validation/       # Email syntax and domain validation API
 ```
@@ -79,10 +84,11 @@ src/
 - `GET /` - Service information
 - `GET /health` - Health check endpoint
 - `POST /api/email-validation/validate` - Validate email syntax and MX records
+- `GET /api/agents/profiles` - View active and planned agent profiles
 
 Campaign and dashboard endpoints are planned but not implemented.
 
-See [module map](docs/architecture.md) for the planned module boundaries.
+See the [module map](docs/architecture.md) and [agent parameters](docs/agents.md) for the planned boundaries.
 
 ## License
 

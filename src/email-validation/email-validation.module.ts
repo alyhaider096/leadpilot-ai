@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { EmailValidationController } from './email-validation.controller';
 import { EmailValidationService } from './email-validation.service';
-import { DnsValidationModule } from '../dns-validation/dns-validation.module';
+import { AgentsModule } from '../agents/agents.module';
 
 @Module({
-  imports: [DnsValidationModule],
+  imports: [AgentsModule],
   controllers: [EmailValidationController],
   providers: [EmailValidationService],
   exports: [EmailValidationService],
