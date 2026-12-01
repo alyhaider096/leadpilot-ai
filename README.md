@@ -1,6 +1,6 @@
 # LeadPilot AI - Email Deliverability and Bounce Detection System
 
-> Status: early NestJS backend. The specifications in `.kiro/` describe planned work; the feature list below is the product plan, not a list of completed features.
+> Status: early NestJS backend. 
 
 ## Implemented now
 
