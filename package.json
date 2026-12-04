@@ -1,7 +1,7 @@
 {
   "name": "leadpilot-ai",
   "version": "0.0.1",
-  "description": "LeadPilot AI - Email Deliverability and Bounce Detection System",
+  "description": "LeadPilot AI sales workspace for lead discovery, qualification, outreach, and deliverability",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
@@ -21,6 +21,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio"
   },
   "dependencies": {

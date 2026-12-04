@@ -1,6 +1,16 @@
-# LeadPilot AI - Email Deliverability and Bounce Detection System
+# LeadPilot AI
 
-> Status: early NestJS backend. 
+> Status: early full stack build. The specifications in `.kiro/` describe planned work; the feature list below is the product plan, not a list of completed features.
+
+## Project description
+
+LeadPilot AI is a sales workspace that helps businesses find and work with potential customers.
+It starts with a clear picture of the business and the companies it wants to reach.
+Its research workflow will search connected data sources and collect evidence about matching companies.
+Qualification will explain why a lead fits, what is uncertain, and which contact may be relevant.
+Teams will be able to review that shortlist before any outreach is sent.
+Further workflows will help draft messages, manage replies, schedule meetings, and keep CRM records current.
+Email validation and deliverability controls support the process by checking contact quality and sending health.
 
 ## Implemented now
 
@@ -9,7 +19,7 @@
 - `POST /api/email-validation/validate` checks email syntax with Zod and the recipient domain's MX records. Example request: `{ "email": "person@example.com" }`. It returns `email`, `valid`, `checks.syntax`, `checks.mx`, and a `reason` when validation fails. `checks.mx` is `null` when DNS is unavailable after retries.
 - `GET /api/agents/profiles` lists the agent roles, status, allowed tools, approval flags, and starting model parameters. Only the email verification workflow is active.
 
-The current backend has separate `EmailValidationModule`, `DnsValidationModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. There is no frontend yet.
+The current backend has separate `EmailValidationModule`, `DnsValidationModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. The `frontend/` app has a live agent directory and email validation form; lead discovery remains planned.
 
 ## Planned Features
 
@@ -23,13 +33,15 @@ The current backend has separate `EmailValidationModule`, `DnsValidationModule`,
 
 ## Technology Stack
 
-- **In use**: NestJS, TypeScript, Zod, and LangGraph for email verification
-- **Planned**: Next.js and React with TypeScript and Tailwind CSS for the frontend; PostgreSQL with Prisma, BullMQ with Redis, Gmail API, and Ollama for later backend features
+- **In use**: NestJS, TypeScript, Zod, LangGraph, Next.js, React, and Tailwind CSS
+- **Configured for next modules**: PostgreSQL with Prisma
+- **Planned**: BullMQ with Redis, Gmail API, and Ollama inference for later backend features
 
 ## Prerequisites
 
 - Node.js and npm (installation and tests verified with Node.js v24.12.0)
-- PostgreSQL, Redis, and Ollama will be needed when their modules are implemented
+- PostgreSQL 18 and pgAdmin 4 are installed locally; the `leadpilot_ai` database has its initial migration applied. See [database setup](docs/database.md).
+- Redis and Ollama are needed when their corresponding workflows are implemented
 
 ## Installation
 
@@ -39,7 +51,7 @@ npm install
 
 ```
 
-The current verification workflow needs no external service or `.env` file. The proposed Qwen3 4B parameters are configuration data only; this workflow does not invoke Ollama. Prisma scripts are present for later work, but there is no schema or migration yet.
+The current verification workflow needs no external service or `.env` file. The proposed Qwen3 4B parameters are configuration data only; this workflow does not invoke Ollama. The database schema is prepared for the next modules but is not connected to any live API yet.
 
 ## Running the Application
 
@@ -51,6 +63,16 @@ npm run start:dev
 npm run build
 npm run start:prod
 ```
+
+Run the frontend in a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:3101` for the frontend. The local backend uses port 3100 through `.env`; `frontend/.env.local` points to it. Set `BACKEND_URL` there if the backend uses another address.
 
 ## Testing
 
@@ -77,6 +99,9 @@ src/
 ├── agents/                 # Profiles and LangGraph email verification agent
 ├── dns-validation/         # MX lookup, retries, and process-local cache
 └── email-validation/       # Email syntax and domain validation API
+frontend/                   # Next.js application and backend proxy route
+prisma/                     # PostgreSQL schema and migrations
+docs/database.md            # PostgreSQL and pgAdmin setup
 ```
 
 ## API Endpoints
