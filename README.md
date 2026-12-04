@@ -120,7 +120,7 @@ docs/database.md            # PostgreSQL and pgAdmin setup
 
 Campaign and dashboard endpoints are planned but not implemented.
 
-See the [module map](docs/architecture.md), [agent parameters](docs/agents.md), [lead discovery flow](docs/lead-discovery.md), [Agenryx worked example](docs/agenryx-example.md), [local model setup](docs/local-models.md), and [frontend direction](docs/frontend.md) for the planned boundaries.
+See the [module map](docs/architecture.md), [agent parameters](docs/agents.md), [lead discovery flow](docs/lead-discovery.md), [Agenryx worked example](docs/agenryx-example.md), [production email and cost plan](docs/production-workflow.md), [local model setup](docs/local-models.md), and [frontend direction](docs/frontend.md) for the planned boundaries.
 
 ## License
 
