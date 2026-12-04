@@ -7,7 +7,7 @@ This direction draws on the operational dashboard principles in the Obsidian vau
 ## Current navigation
 
 1. Overview: live agent counts, backend connection status, and next build steps.
-2. Leads: an honest preview of the discovery workflow; live lead search is not connected yet.
+2. Leads: an Agenryx Lab worked example with one sourced research candidate and an explicit hold decision; live lead search is not connected yet.
 3. AI Team: live profiles from `GET /api/agents/profiles` with status, logic, output, access, and model parameters. The qualification page accepts manual sourced facts for a local-model preview.
 4. Deliverability: working email form through `POST /api/email-validation/validate`.
 5. Settings: current model default and planned provider connections, without a key entry form yet.
