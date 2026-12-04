@@ -4,13 +4,13 @@
 
 ## Project description
 
-LeadPilot AI is a sales workspace that helps businesses find and work with potential customers.
-It starts with a clear picture of the business and the companies it wants to reach.
-Its research workflow will search connected data sources and collect evidence about matching companies.
-Qualification will explain why a lead fits, what is uncertain, and which contact may be relevant.
-Teams will be able to review that shortlist before any outreach is sent.
-Further workflows will help draft messages, manage replies, schedule meetings, and keep CRM records current.
-Email validation and deliverability controls support the process by checking contact quality and sending health.
+LeadPilot AI is a proposed full-stack, multi-agent platform for B2B lead discovery and outreach management.
+Businesses define their services, target industries, locations, company sizes, and decision-maker roles.
+A main orchestration agent will search connected business data sources and coordinate research and qualification agents.
+The system will check each company against the target profile, record source evidence, and rank prospects in a reviewable shortlist.
+After user approval, outreach agents will draft personalized emails, classify replies, and help with follow-ups and meeting scheduling.
+A CRM dashboard will track leads and agent activity, while email validation and deliverability checks support contact quality.
+The project uses a React-based Next.js frontend, a NestJS backend, and PostgreSQL, with local AI and optional user-provided cloud models planned.
 
 ## Implemented now
 
