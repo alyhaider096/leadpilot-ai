@@ -17,9 +17,11 @@ The project uses a React-based Next.js frontend, a NestJS backend, and PostgreSQ
 - `GET /` returns service information.
 - `GET /health` returns process health, without checking external services.
 - `POST /api/email-validation/validate` checks email syntax with Zod and the recipient domain's MX records. Example request: `{ "email": "person@example.com" }`. It returns `email`, `valid`, `checks.syntax`, `checks.mx`, and a `reason` when validation fails. `checks.mx` is `null` when DNS is unavailable after retries.
-- `GET /api/agents/profiles` lists the agent roles, status, allowed tools, approval flags, and starting model parameters. Only the email verification workflow is active.
+- `GET /api/agents/profiles` lists each agent's inputs, logic, result, intended access, allowed tools, approval flag, and model parameters. Qualification and email verification are active.
+- `GET /api/agents/local-model` reports whether the configured Ollama chat and embedding models are installed.
+- `POST /api/agents/qualify` scores a manually supplied company against target criteria and asks the local model to explain the result. It is a local development preview, disabled in production until authentication exists.
 
-The current backend has separate `EmailValidationModule`, `DnsValidationModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. The `frontend/` app has a live agent directory and email validation form; lead discovery remains planned.
+The backend has separate `EmailValidationModule`, `DnsValidationModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. Qualification uses a rule-based fit score with an optional local-model explanation. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. The `frontend/` app has a live agent directory, email validation form, and manual qualification preview; automated lead discovery remains planned.
 
 ## Planned Features
 
@@ -35,13 +37,16 @@ The current backend has separate `EmailValidationModule`, `DnsValidationModule`,
 
 - **In use**: NestJS, TypeScript, Zod, LangGraph, Next.js, React, and Tailwind CSS
 - **Configured for next modules**: PostgreSQL with Prisma
-- **Planned**: BullMQ with Redis, Gmail API, and Ollama inference for later backend features
+- **In use for local qualification**: Ollama Qwen3 4B Instruct
+- **Planned**: BullMQ with Redis, JWT authentication, Gmail API, additional agent workflows, and deployment to Vercel plus backend hosting
+
+The current LangGraph workflow is implemented in TypeScript inside NestJS. Python is not part of the running stack; it could be added later as a separate AI service if a specific integration needs it.
 
 ## Prerequisites
 
 - Node.js and npm (installation and tests verified with Node.js v24.12.0)
 - PostgreSQL 18 and pgAdmin 4 are installed locally; the `leadpilot_ai` database has its initial migration applied. See [database setup](docs/database.md).
-- Redis and Ollama are needed when their corresponding workflows are implemented
+- Ollama is needed for local qualification explanations; Redis is needed for future queue workflows
 
 ## Installation
 
@@ -51,7 +56,7 @@ npm install
 
 ```
 
-The current verification workflow needs no external service or `.env` file. The proposed Qwen3 4B parameters are configuration data only; this workflow does not invoke Ollama. The database schema is prepared for the next modules but is not connected to any live API yet.
+Email verification needs no model or database. To run local qualification explanations, start Ollama with `qwen3:4b-instruct` installed. The database schema is prepared for the next modules but is not connected to any live API yet.
 
 ## Running the Application
 
@@ -96,7 +101,7 @@ src/
 ├── main.ts                 # Application entry point
 ├── app.module.ts           # Root module
 ├── app.controller.ts       # Service information and health endpoints
-├── agents/                 # Profiles and LangGraph email verification agent
+├── agents/                 # Profiles, email verification, local model, qualification
 ├── dns-validation/         # MX lookup, retries, and process-local cache
 └── email-validation/       # Email syntax and domain validation API
 frontend/                   # Next.js application and backend proxy route
@@ -110,10 +115,12 @@ docs/database.md            # PostgreSQL and pgAdmin setup
 - `GET /health` - Health check endpoint
 - `POST /api/email-validation/validate` - Validate email syntax and MX records
 - `GET /api/agents/profiles` - View active and planned agent profiles
+- `GET /api/agents/local-model` - Check local model availability
+- `POST /api/agents/qualify` - Preview rule-based lead fit with local explanation
 
 Campaign and dashboard endpoints are planned but not implemented.
 
-See the [module map](docs/architecture.md), [agent parameters](docs/agents.md), [local model setup](docs/local-models.md), and [frontend direction](docs/frontend.md) for the planned boundaries.
+See the [module map](docs/architecture.md), [agent parameters](docs/agents.md), [lead discovery flow](docs/lead-discovery.md), [local model setup](docs/local-models.md), and [frontend direction](docs/frontend.md) for the planned boundaries.
 
 ## License
 

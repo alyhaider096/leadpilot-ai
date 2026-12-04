@@ -13,7 +13,7 @@ The implementation is TypeScript throughout the NestJS backend. Build each modul
 | Bounce processing | Provider signals, classification, retries | Planned |
 | Suppression | Prevent future sends to suppressed contacts | Planned |
 | Dashboard | Deliverability metrics and manual review API | Planned |
-| `AgentsModule` | Validated agent profiles and LangGraph email verification | First workflow implemented; remaining roles planned |
+| `AgentsModule` | Validated profiles, LangGraph email verification, Ollama adapter, and manual lead qualification | Verification and qualification implemented; other roles planned |
 
 Database and queue modules should be shared infrastructure. The frontend should consume the backend APIs, with page routes designed around campaigns, contacts, deliverability, and settings. Define customer ownership in the data model before storing real customer data.
 

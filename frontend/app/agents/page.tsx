@@ -1,6 +1,7 @@
-import { Bot, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
+import Link from "next/link";
+import { Bot, Cpu, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
 import { ConnectionNotice, PageHeading, StatusBadge } from "@/components/ui";
-import { getAgentProfiles } from "@/lib/backend";
+import { AgentProfile, getAgentProfiles, getLocalModelStatus } from "@/lib/backend";
 
 function label(id: string) {
   return id
@@ -9,8 +10,45 @@ function label(id: string) {
     .join(" ");
 }
 
+function AgentCard({ profile }: { profile: AgentProfile }) {
+  return (
+    <article className={`agent-card ${profile.status === "active" ? "active-card" : ""}`}>
+      <div className="agent-card-top">
+        <div className="agent-avatar"><Bot size={22} /></div>
+        <StatusBadge status={profile.status} />
+      </div>
+      <h3>{label(profile.id)}</h3>
+      <p>{profile.purpose}</p>
+      <div className="agent-meta">
+        <div><Wrench size={16} /> {profile.allowedTools.length} tools</div>
+        <div><SlidersHorizontal size={16} /> {profile.maxSteps} max steps</div>
+      </div>
+      <div className="agent-model">
+        <span>{profile.status === "active" ? "MODEL" : "STARTING MODEL"}</span>
+        <strong>{profile.model?.name ?? "Rules only"}</strong>
+      </div>
+      {profile.id === "qualification" && <Link className="agent-demo-link" href="/agents/qualification">Try qualification</Link>}
+      <details className="agent-details">
+        <summary>Logic, output and access</summary>
+        <dl>
+          <dt>Input</dt><dd>{profile.inputs.join(", ")}</dd>
+          <dt>Decision logic</dt><dd>{profile.logic}</dd>
+          <dt>Result</dt><dd>{profile.output}</dd>
+          <dt>Data access</dt><dd>{profile.dataAccess.join(", ")}</dd>
+          <dt>Allowed tools</dt><dd>{profile.allowedTools.map(label).join(", ")}</dd>
+          <dt>Human approval</dt><dd>{profile.requiresApproval ? "Required before external action" : "No external action in this role"}</dd>
+          {profile.model && <><dt>Model parameters</dt><dd>{profile.model.parameterCountB}B parameters · {profile.model.numCtx.toLocaleString()} context · {profile.model.maxOutputTokens} output tokens · temperature {profile.model.temperature} · top-p {profile.model.topP} · {profile.model.timeoutMs / 1000}s timeout</dd></>}
+        </dl>
+      </details>
+    </article>
+  );
+}
+
 export default async function AgentsPage() {
-  const { profiles, connected } = await getAgentProfiles();
+  const [{ profiles, connected }, localModel] = await Promise.all([
+    getAgentProfiles(),
+    getLocalModelStatus(),
+  ]);
   const active = profiles.filter((profile) => profile.status === "active");
   const planned = profiles.filter((profile) => profile.status === "planned");
 
@@ -33,6 +71,7 @@ export default async function AgentsPage() {
           not processing work yet.
         </span>
       </div>
+      {connected && <div className="info-strip model-strip"><Cpu size={19} /><span>Local Ollama: {localModel?.chat.installed ? `${localModel.chat.model} ready` : "chat model unavailable"}. Embeddings: {localModel?.embedding.installed ? `${localModel.embedding.model} installed` : "unavailable"}.</span></div>}
       {!connected ? (
         <div className="empty-panel">
           <Bot size={26} />
@@ -44,37 +83,12 @@ export default async function AgentsPage() {
           <div className="section-header">
             <div>
               <span className="eyebrow">WORKING NOW</span>
-              <h2>Active workflow</h2>
+              <h2>Active workflows</h2>
             </div>
-            <span className="count-label">{active.length} agent</span>
+            <span className="count-label">{active.length} {active.length === 1 ? "agent" : "agents"}</span>
           </div>
           <div className="agent-grid">
-            {active.map((profile) => (
-              <article className="agent-card active-card" key={profile.id}>
-                <div className="agent-card-top">
-                  <div className="agent-avatar">
-                    <Bot size={22} />
-                  </div>
-                  <StatusBadge status={profile.status} />
-                </div>
-                <h3>{label(profile.id)}</h3>
-                <p>{profile.purpose}</p>
-                <div className="agent-meta">
-                  <div>
-                    <Wrench size={16} /> {profile.allowedTools.length} tools
-                  </div>
-                  <div>
-                    <SlidersHorizontal size={16} /> {profile.maxSteps} max steps
-                  </div>
-                </div>
-                <div className="agent-model">
-                  <span>MODEL</span>
-                  <strong>
-                    {profile.model?.name ?? "Deterministic checks"}
-                  </strong>
-                </div>
-              </article>
-            ))}
+            {active.map((profile) => <AgentCard profile={profile} key={profile.id} />)}
           </div>
           <div className="section-header planned-header">
             <div>
@@ -84,30 +98,7 @@ export default async function AgentsPage() {
             <span className="count-label">{planned.length} agents</span>
           </div>
           <div className="agent-grid">
-            {planned.map((profile) => (
-              <article className="agent-card" key={profile.id}>
-                <div className="agent-card-top">
-                  <div className="agent-avatar">
-                    <Bot size={22} />
-                  </div>
-                  <StatusBadge status={profile.status} />
-                </div>
-                <h3>{label(profile.id)}</h3>
-                <p>{profile.purpose}</p>
-                <div className="agent-meta">
-                  <div>
-                    <Wrench size={16} /> {profile.allowedTools.length} tools
-                  </div>
-                  <div>
-                    <SlidersHorizontal size={16} /> {profile.maxSteps} max steps
-                  </div>
-                </div>
-                <div className="agent-model">
-                  <span>STARTING MODEL</span>
-                  <strong>{profile.model?.name ?? "Rules only"}</strong>
-                </div>
-              </article>
-            ))}
+            {planned.map((profile) => <AgentCard profile={profile} key={profile.id} />)}
           </div>
         </>
       )}

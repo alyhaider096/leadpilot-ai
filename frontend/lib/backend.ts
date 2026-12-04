@@ -1,7 +1,13 @@
+const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:3100";
+
 export type AgentProfile = {
   id: string;
   purpose: string;
   status: "active" | "planned";
+  inputs: string[];
+  logic: string;
+  output: string;
+  dataAccess: string[];
   model: {
     provider: string;
     name: string;
@@ -9,11 +15,31 @@ export type AgentProfile = {
     temperature: number;
     topP: number;
     numCtx: number;
+    maxOutputTokens: number;
+    timeoutMs: number;
   } | null;
   maxSteps: number;
   requiresApproval: boolean;
   allowedTools: string[];
 };
+
+export type LocalModelStatus = {
+  chat: { reachable: boolean; model: string; installed: boolean };
+  embedding: { reachable: boolean; model: string; installed: boolean };
+};
+
+export async function getLocalModelStatus(): Promise<LocalModelStatus | null> {
+  try {
+    const response = await fetch(
+      `${backendUrl}/api/agents/local-model`,
+      { cache: "no-store" },
+    );
+    if (!response.ok) return null;
+    return (await response.json()) as LocalModelStatus;
+  } catch {
+    return null;
+  }
+}
 
 export async function getAgentProfiles(): Promise<{
   profiles: AgentProfile[];
@@ -21,7 +47,7 @@ export async function getAgentProfiles(): Promise<{
 }> {
   try {
     const response = await fetch(
-      `${process.env.BACKEND_URL ?? "http://127.0.0.1:3000"}/api/agents/profiles`,
+      `${backendUrl}/api/agents/profiles`,
       { cache: "no-store" },
     );
     if (!response.ok) throw new Error(`Backend returned ${response.status}`);
