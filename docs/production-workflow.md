@@ -1,6 +1,6 @@
 # LeadPilot AI: real-world production workflow
 
-This document describes the intended system, not a claim that the complete workflow runs today. The current code has agent profiles, a manual company-fit preview using local Qwen, and email syntax/MX checks. It does not automatically search, store leads through an API, connect a mailbox, send mail, or monitor replies.
+This document describes the intended system, not a claim that the complete workflow runs today. The current code has agent profiles, a manual company-fit preview using local Qwen, email syntax/MX checks, and a deterministic classifier for submitted delivery notifications. It does not automatically search, store leads through an API, connect a mailbox, send mail, ingest provider bounces, or monitor replies.
 
 ## One campaign from start to finish
 

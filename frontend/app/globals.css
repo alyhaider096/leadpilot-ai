@@ -1049,6 +1049,66 @@ a {
   margin: 15px 0 0;
   color: #6d807d;
 }
+.bounce-section-header {
+  margin-top: 38px;
+}
+.bounce-panel {
+  padding: 28px;
+  max-width: 900px;
+}
+.bounce-panel h2 {
+  margin: 6px 0 7px;
+  font-size: 1.4rem;
+  letter-spacing: -0.03em;
+}
+.bounce-panel > p {
+  margin: 0 0 21px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.bounce-form .button {
+  margin-top: 18px;
+}
+.bounce-result {
+  margin-top: 22px;
+  padding: 17px 19px;
+  border-radius: 10px;
+  background: #f3f7f5;
+  border: 1px solid #d7e4dd;
+}
+.bounce-result strong {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+}
+.bounce-result p {
+  color: var(--ink);
+  font-size: 0.86rem;
+  margin: 7px 0;
+}
+.bounce-result span {
+  color: var(--muted);
+  font-size: 0.79rem;
+}
+.bounce-hard {
+  background: #fff1ef;
+  border-color: #f3d3cf;
+}
+.bounce-hard strong,
+.bounce-blocked strong {
+  color: #a45842;
+}
+.bounce-soft {
+  background: #fff7e8;
+  border-color: #eddcb9;
+}
+.bounce-soft strong,
+.bounce-unknown strong {
+  color: #9a641f;
+}
+.bounce-delivered strong {
+  color: var(--teal);
+}
 .validator-side {
   display: flex;
   flex-direction: column;

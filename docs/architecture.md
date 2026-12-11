@@ -10,7 +10,7 @@ The implementation is TypeScript throughout the NestJS backend. Build each modul
 | Contacts | Contact records, status, and health | Planned |
 | Campaigns | Campaign lifecycle, limits, and recipient selection | Planned |
 | Email delivery | Provider adapter, sending, and event logging | Planned |
-| Bounce processing | Provider signals, classification, retries | Planned |
+| Bounce processing | Deterministic classification of submitted delivery status; provider ingestion and retries later | Preview implemented; integration planned |
 | Suppression | Prevent future sends to suppressed contacts | Planned |
 | Dashboard | Deliverability metrics and manual review API | Planned |
 | `AgentsModule` | Validated profiles, LangGraph email verification, Ollama adapter, and manual lead qualification | Verification and qualification implemented; other roles planned |

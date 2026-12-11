@@ -20,13 +20,14 @@ The project uses a React-based Next.js frontend, a NestJS backend, and PostgreSQ
 - `GET /api/agents/profiles` lists each agent's inputs, logic, result, intended access, allowed tools, approval flag, and model parameters. Qualification and email verification are active.
 - `GET /api/agents/local-model` reports whether the configured Ollama chat and embedding models are installed.
 - `POST /api/agents/qualify` scores a manually supplied company against target criteria and asks the local model to explain the result. It is a local development preview, disabled in production until authentication exists.
+- `POST /api/bounce-detection/classify` classifies a submitted delivery notification as hard, soft, blocked, delivered, or unknown and recommends a next action. It does not read a mailbox, update suppression, or resend. The preview is disabled in production until authentication exists.
 
-The backend has separate `EmailValidationModule`, `DnsValidationModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. Qualification uses a rule-based fit score with an optional local-model explanation. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. The `frontend/` app has a live agent directory, email validation form, and manual qualification preview; automated lead discovery remains planned.
+The backend has separate `EmailValidationModule`, `DnsValidationModule`, `BounceDetectionModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. Bounce classification uses deterministic rules on submitted delivery notifications. Qualification uses a rule-based fit score with an optional local-model explanation. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. The `frontend/` app has a live agent directory, email validation and bounce preview forms, and manual qualification preview; automated lead discovery and mailbox ingestion remain planned.
 
 ## Planned Features
 
 - **Email Verification**: Pre-send validation with syntax, DNS, and MX record checks
-- **Bounce Detection**: Automated detection and classification of hard/soft bounces
+- **Bounce Detection**: Provider ingestion, contact-health updates, and controlled retry handling
 - **Suppression Management**: Intelligent contact health tracking and suppression lists
 - **Additional Agents**: Orchestration, research, qualification, outreach, conversation, meeting, CRM intelligence, bounce detection, and suppression
 - **AI Classification**: Ollama-powered bounce reason classification (Qwen3 4B/8B)
@@ -102,6 +103,7 @@ src/
 ├── app.module.ts           # Root module
 ├── app.controller.ts       # Service information and health endpoints
 ├── agents/                 # Profiles, email verification, local model, qualification
+├── bounce-detection/       # Submitted delivery-status classification preview
 ├── dns-validation/         # MX lookup, retries, and process-local cache
 └── email-validation/       # Email syntax and domain validation API
 frontend/                   # Next.js application and backend proxy route
@@ -117,10 +119,11 @@ docs/database.md            # PostgreSQL and pgAdmin setup
 - `GET /api/agents/profiles` - View active and planned agent profiles
 - `GET /api/agents/local-model` - Check local model availability
 - `POST /api/agents/qualify` - Preview rule-based lead fit with local explanation
+- `POST /api/bounce-detection/classify` - Preview deterministic delivery-status classification
 
 Campaign and dashboard endpoints are planned but not implemented.
 
-See the [module map](docs/architecture.md), [agent parameters](docs/agents.md), [lead discovery flow](docs/lead-discovery.md), [Agenryx worked example](docs/agenryx-example.md), [production email and cost plan](docs/production-workflow.md), [local model setup](docs/local-models.md), and [frontend direction](docs/frontend.md) for the planned boundaries.
+See the [module map](docs/architecture.md), [agent parameters](docs/agents.md), [bounce handling](docs/bounce-detection.md), [lead discovery flow](docs/lead-discovery.md), [Agenryx worked example](docs/agenryx-example.md), [production email and cost plan](docs/production-workflow.md), [local model setup](docs/local-models.md), and [frontend direction](docs/frontend.md) for the planned boundaries.
 
 ## License
 

@@ -12,10 +12,10 @@ The product plan has one orchestrator and six business agents. Email verificatio
 | Meeting | Propose available meeting times | Planned |
 | CRM intelligence | Update lead activity and insights | Planned |
 | Email verification | Check syntax and recipient MX records | Active |
-| Bounce detection | Classify delivery failures | Planned |
+| Bounce detection | Classify submitted delivery notifications | Active local preview; provider ingestion planned |
 | Suppression | Prevent future sends | Planned |
 
-Each profile exposes its required inputs, decision logic, expected output, intended data access, allowed tools, maximum steps, approval flag, and model settings through `GET /api/agents/profiles`. Zod validates the catalog at startup. The tool and access entries for planned roles are specifications, not working permissions. Only qualification and email verification have executable workflows today.
+Each profile exposes its required inputs, decision logic, expected output, intended data access, allowed tools, maximum steps, approval flag, and model settings through `GET /api/agents/profiles`. Zod validates the catalog at startup. The tool and access entries for planned roles are specifications, not working permissions. Qualification, email verification, and submitted-event bounce classification have executable workflows today.
 
 ## Inputs, logic, output, and access
 
@@ -29,7 +29,7 @@ Each profile exposes its required inputs, decision logic, expected output, inten
 | Meeting | Positive reply, time zone, and free/busy slots; choose available times | Proposed meeting slots and reply | Authorized calendar free/busy data and thread |
 | CRM intelligence | Lead events and agent outcomes; record activity and summarize real events | Lead timeline and report | Organization-scoped CRM records |
 | Email verification | Address; syntax check before MX lookup | Syntax, MX status, reason | Submitted address and DNS records |
-| Bounce detection | Provider event; deterministic code rules before model review of ambiguous text | Hard, soft, or unknown bounce with reason | Authorized delivery events |
+| Bounce detection | Submitted DSN action and status codes; deterministic classification | Hard, soft, blocked, delivered, or unknown status with next action | Submitted event only; live provider ingestion planned |
 | Suppression | Hard bounce, unsubscribe, or manual block; apply fixed rules | Suppression decision and reason | Organization-scoped suppression records |
 
 ## Local model parameters
@@ -46,7 +46,7 @@ All planned model-using roles share one installed Ollama `qwen3:4b-instruct` mod
 | Meeting | Qwen3 4B Instruct | 0.1 | 256 | 6 | Required |
 | CRM intelligence | Qwen3 4B Instruct | 0.2 | 256 | 8 | No external action |
 | Email verification | Rules and MX lookup | — | — | 2 | No external action |
-| Bounce detection | Rules first; Qwen3 for ambiguity | 0 | 256 | 6 | No external action |
+| Bounce detection | Rules only; model explanation planned | — | — | 2 | No external action |
 | Suppression | Rules | — | — | 6 | No external action |
 
 `nomic-embed-text` (about 137 million parameters, 274 MB downloaded) is installed for future business document search. It creates embeddings; it does not write emails or make decisions. Qwen3 8B is an optional quality comparison, but it is not installed or configured as the current default on the 4 GB GPU.
@@ -56,3 +56,5 @@ The local model health endpoint is `GET /api/agents/local-model`. The local-only
 Outreach, conversation, and meeting profiles require human approval before future external action. Agent settings should become editable only after organization authentication and persistence are implemented.
 
 The email verification graph runs `syntax` first. Valid syntax routes to `mx`; invalid syntax exits without a DNS lookup. The result distinguishes invalid domains from temporary DNS unavailability. Persistence, suppression checks, sending-domain authentication, and external verification providers are still planned.
+
+The [bounce detection preview](bounce-detection.md) classifies caller-supplied structured delivery notifications with deterministic rules. It is not yet connected to a mailbox or suppression database.

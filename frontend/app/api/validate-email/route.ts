@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
   try {
     const response = await fetch(
-      `${process.env.BACKEND_URL ?? "http://127.0.0.1:3000"}/api/email-validation/validate`,
+      `${process.env.BACKEND_URL ?? "http://127.0.0.1:3100"}/api/email-validation/validate`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

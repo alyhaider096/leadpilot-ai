@@ -106,12 +106,12 @@ export const AGENT_PROFILES = z.array(agentProfileSchema).parse([
     requiresApproval: false, allowedTools: ['validate_email_syntax', 'check_mx_records'],
   },
   {
-    id: 'bounce_detection', purpose: 'Classify delivery failures', status: 'planned',
-    inputs: ['Provider delivery event'],
-    logic: 'Apply provider codes and deterministic rules first; use the local model only for ambiguous messages.',
-    output: 'Hard, soft, or unknown bounce classification with reason.',
-    dataAccess: ['Authorized delivery events'], model: model(0, 256), maxSteps: 6,
-    requiresApproval: false, allowedTools: ['parse_provider_event', 'classify_bounce'],
+    id: 'bounce_detection', purpose: 'Classify submitted delivery notifications', status: 'active',
+    inputs: ['Submitted DSN action', 'SMTP code', 'Enhanced status code'],
+    logic: 'Apply deterministic status-code rules; suppress only proven invalid destination addresses and hold ambiguous failures for review.',
+    output: 'Hard, soft, blocked, delivered, or unknown status with a next-action recommendation.',
+    dataAccess: ['Submitted delivery notification only'], model: null, maxSteps: 2,
+    requiresApproval: false, allowedTools: ['classify_bounce'],
   },
   {
     id: 'suppression', purpose: 'Prevent unsafe future sends', status: 'planned',
