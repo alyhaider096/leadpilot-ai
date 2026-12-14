@@ -1,0 +1,117 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { LeadStatus, Prisma } from '@prisma/client';
+import { PrismaService } from '../database/prisma.service';
+import { CreateLeadDto, UpdateLeadDto } from './leads.dto';
+
+@Injectable()
+export class LeadsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(organizationId: string, status?: string) {
+    if (status && !Object.values(LeadStatus).includes(status as LeadStatus)) {
+      throw new BadRequestException('Unknown lead status.');
+    }
+    const leads = await this.prisma.lead.findMany({
+      where: {
+        organizationId,
+        ...(status ? { status: status as LeadStatus } : {}),
+      },
+      include: { evidence: true },
+      orderBy: { discoveredAt: 'desc' },
+    });
+    return { leads };
+  }
+
+  async get(organizationId: string, id: string) {
+    const lead = await this.prisma.lead.findFirst({
+      where: { id, organizationId },
+      include: { evidence: true },
+    });
+    if (!lead) throw new NotFoundException('Lead not found.');
+    return { lead };
+  }
+
+  async create(organizationId: string, input: CreateLeadDto) {
+    const companyName = input.companyName.trim();
+    const observation = input.observation.trim();
+    if (companyName.length < 2 || observation.length < 10) {
+      throw new BadRequestException(
+        'Add a company name and a specific observation of at least 10 characters.',
+      );
+    }
+    const websiteDomain = input.website
+      ? new URL(input.website).hostname.toLowerCase().replace(/^www\./, '')
+      : null;
+    const domain =
+      (input.domain
+        ?.trim()
+        .toLowerCase()
+        .replace(/^www\./, '') ||
+        websiteDomain) ??
+      null;
+    if (websiteDomain && domain && websiteDomain !== domain) {
+      throw new BadRequestException('Website and domain do not match.');
+    }
+    const duplicate = await this.prisma.lead.findFirst({
+      where: {
+        organizationId,
+        OR: [
+          { companyName: { equals: companyName, mode: 'insensitive' } },
+          ...(domain ? [{ domain }] : []),
+        ],
+      },
+    });
+    if (duplicate)
+      throw new ConflictException('This company is already in your workspace.');
+    try {
+      const lead = await this.prisma.lead.create({
+        data: {
+          organizationId,
+          companyName,
+          website: input.website || null,
+          domain,
+          sourceUrl: input.sourceUrl,
+          evidence: {
+            create: {
+              url: input.sourceUrl,
+              observation,
+              confidence: input.confidence,
+            },
+          },
+        },
+        include: { evidence: true },
+      });
+      return { lead };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'This company is already in your workspace.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async update(organizationId: string, id: string, input: UpdateLeadDto) {
+    if (!['APPROVED', 'REJECTED', 'DISCOVERED'].includes(input.status)) {
+      throw new BadRequestException(
+        'Manual review can approve, reject, or return a lead to discovery.',
+      );
+    }
+    await this.get(organizationId, id);
+    const lead = await this.prisma.lead.update({
+      where: { id },
+      data: { status: input.status },
+      include: { evidence: true },
+    });
+    return { lead };
+  }
+}

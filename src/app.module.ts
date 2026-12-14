@@ -4,6 +4,11 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { EmailValidationModule } from './email-validation/email-validation.module';
 import { BounceDetectionModule } from './bounce-detection/bounce-detection.module';
+import { AgentsModule } from './agents/agents.module';
+import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './auth/auth.module';
+import { BusinessProfileModule } from './business-profile/business-profile.module';
+import { LeadsModule } from './leads/leads.module';
 
 @Module({
   imports: [
@@ -13,6 +18,11 @@ import { BounceDetectionModule } from './bounce-detection/bounce-detection.modul
     }),
     EmailValidationModule,
     BounceDetectionModule,
+    DatabaseModule,
+    AuthModule,
+    BusinessProfileModule,
+    LeadsModule,
+    AgentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

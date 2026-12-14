@@ -14,13 +14,15 @@ The project uses a React-based Next.js frontend, a NestJS backend, and PostgreSQ
 
 ## Implemented now
 
+**Foundation:** Business signup and login create a private organization. Users can save a business profile and manually researched leads with source evidence, then approve or reject them. Next.js stores the 12-hour JWT in an HTTP-only cookie; NestJS checks membership before returning customer data. See [foundation setup](docs/foundation.md).
+
 - `GET /` returns service information.
 - `GET /health` returns process health, without checking external services.
 - `POST /api/email-validation/validate` checks email syntax with Zod and the recipient domain's MX records. Example request: `{ "email": "person@example.com" }`. It returns `email`, `valid`, `checks.syntax`, `checks.mx`, and a `reason` when validation fails. `checks.mx` is `null` when DNS is unavailable after retries.
 - `GET /api/agents/profiles` lists each agent's inputs, logic, result, intended access, allowed tools, approval flag, and model parameters. Qualification and email verification are active.
 - `GET /api/agents/local-model` reports whether the configured Ollama chat and embedding models are installed.
-- `POST /api/agents/qualify` scores a manually supplied company against target criteria and asks the local model to explain the result. It is a local development preview, disabled in production until authentication exists.
-- `POST /api/bounce-detection/classify` classifies a submitted delivery notification as hard, soft, blocked, delivered, or unknown and recommends a next action. It does not read a mailbox, update suppression, or resend. The preview is disabled in production until authentication exists.
+- `POST /api/agents/qualify` scores a manually supplied company against target criteria and asks the local model to explain the result. It remains a development preview until this endpoint is protected by authentication.
+- `POST /api/bounce-detection/classify` classifies a submitted delivery notification as hard, soft, blocked, delivered, or unknown and recommends a next action. It does not read a mailbox, update suppression, or resend. It remains a development preview until this endpoint is protected by authentication.
 
 The backend has separate `EmailValidationModule`, `DnsValidationModule`, `BounceDetectionModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. Bounce classification uses deterministic rules on submitted delivery notifications. Qualification uses a rule-based fit score with an optional local-model explanation. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. The `frontend/` app has a live agent directory, email validation and bounce preview forms, and manual qualification preview; automated lead discovery and mailbox ingestion remain planned.
 
@@ -37,9 +39,9 @@ The backend has separate `EmailValidationModule`, `DnsValidationModule`, `Bounce
 ## Technology Stack
 
 - **In use**: NestJS, TypeScript, Zod, LangGraph, Next.js, React, and Tailwind CSS
-- **Configured for next modules**: PostgreSQL with Prisma
+- **In use for accounts and leads**: PostgreSQL, Prisma, JWT, and Argon2
 - **In use for local qualification**: Ollama Qwen3 4B Instruct
-- **Planned**: BullMQ with Redis, JWT authentication, Gmail API, additional agent workflows, and deployment to Vercel plus backend hosting
+- **Planned**: BullMQ with Redis, Gmail API, additional agent workflows, and deployment to Vercel plus backend hosting
 
 The current LangGraph workflow is implemented in TypeScript inside NestJS. Python is not part of the running stack; it could be added later as a separate AI service if a specific integration needs it.
 
@@ -57,7 +59,7 @@ npm install
 
 ```
 
-Email verification needs no model or database. To run local qualification explanations, start Ollama with `qwen3:4b-instruct` installed. The database schema is prepared for the next modules but is not connected to any live API yet.
+Set `DATABASE_URL` and a random `JWT_SECRET` of at least 32 characters in the root `.env`, then run `npm run prisma:deploy`. Accounts and saved leads require PostgreSQL. To run optional local qualification explanations, start Ollama with `qwen3:4b-instruct` installed.
 
 ## Running the Application
 
@@ -80,6 +82,8 @@ npm run dev
 
 Open `http://localhost:3101` for the frontend. The local backend uses port 3100 through `.env`; `frontend/.env.local` points to it. Set `BACKEND_URL` there if the backend uses another address.
 
+In VS Code, open this repository folder and run **Tasks: Run Task → LeadPilot: start both**. For backend breakpoints, run **Backend: debug** and then **Attach NestJS (port 9229)**.
+
 ## Testing
 
 ```bash
@@ -89,11 +93,17 @@ npm test
 # Compiled LangGraph workflow integration test
 npm run test:agent
 
+# Database-backed foundation smoke test
+npm run test:foundation
+
+# With both servers running: HTTP-only cookie and logout smoke test
+npm run test:frontend-session
+
 # Test coverage
 npm run test:cov
 ```
 
-The E2E script is reserved for future work; its test configuration has not been created yet.
+The foundation smoke scripts use temporary organizations and remove their test data. The older `test:e2e` placeholder still has no Jest configuration.
 
 ## Project Structure
 
@@ -103,6 +113,10 @@ src/
 ├── app.module.ts           # Root module
 ├── app.controller.ts       # Service information and health endpoints
 ├── agents/                 # Profiles, email verification, local model, qualification
+├── auth/                   # Signup, login, JWT, organization membership
+├── business-profile/       # Saved target-customer settings
+├── database/               # Shared Prisma connection
+├── leads/                  # Manual sourced companies and review
 ├── bounce-detection/       # Submitted delivery-status classification preview
 ├── dns-validation/         # MX lookup, retries, and process-local cache
 └── email-validation/       # Email syntax and domain validation API
@@ -120,6 +134,9 @@ docs/database.md            # PostgreSQL and pgAdmin setup
 - `GET /api/agents/local-model` - Check local model availability
 - `POST /api/agents/qualify` - Preview rule-based lead fit with local explanation
 - `POST /api/bounce-detection/classify` - Preview deterministic delivery-status classification
+- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` - Account and session API
+- `GET/PUT /api/business-profile` - Private business profile
+- `GET/POST /api/leads`, `GET/PATCH /api/leads/:id` - Private manual leads and review
 
 Campaign and dashboard endpoints are planned but not implemented.
 

@@ -11,9 +11,11 @@ import {
   Menu,
   Search,
   Settings2,
+  LogOut,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 const navItems = [
   { label: "Overview", href: "/", icon: LayoutDashboard },
@@ -25,7 +27,20 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [account, setAccount] = useState<{ organization: { name: string }; user: { email: string } } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then(setAccount).catch(() => setAccount(null));
+  }, [pathname]);
+
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setAccount(null);
+    router.replace("/login");
+    router.refresh();
+  }
 
   return (
     <>
@@ -82,8 +97,8 @@ export function Sidebar() {
         <div className="workspace-switcher">
           <div className="workspace-avatar">LP</div>
           <div className="workspace-copy">
-            <strong>My workspace</strong>
-            <span>Project setup</span>
+            <strong>{account?.organization.name ?? "LeadPilot workspace"}</strong>
+            <span>{account?.user.email ?? "Sign in to save leads"}</span>
           </div>
           <ChevronRight size={16} />
         </div>
@@ -102,13 +117,13 @@ export function Sidebar() {
               >
                 <Icon size={19} strokeWidth={1.9} />
                 <span>{label}</span>
-                {label === "Leads" && <span className="nav-soon">Soon</span>}
               </Link>
             );
           })}
         </nav>
 
         <div className="sidebar-bottom">
+          {account ? <button type="button" className="nav-link signout-link" onClick={signOut}><LogOut size={18} />Sign out</button> : <Link className="nav-link" href="/login">Sign in</Link>}
           <div className="sidebar-help">
             <CircleHelp size={18} />
             <div>

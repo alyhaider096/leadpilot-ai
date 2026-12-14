@@ -1,0 +1,41 @@
+import { EvidenceConfidence, LeadStatus } from '@prisma/client';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+
+export class CreateLeadDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(180)
+  companyName!: string;
+
+  @IsOptional()
+  @IsUrl({ require_protocol: true })
+  website?: string;
+
+  @IsOptional()
+  @Matches(/^[a-z0-9.-]+\.[a-z]{2,}$/i)
+  domain?: string;
+
+  @IsUrl({ require_protocol: true })
+  sourceUrl!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2000)
+  observation!: string;
+
+  @IsEnum(EvidenceConfidence)
+  confidence!: EvidenceConfidence;
+}
+
+export class UpdateLeadDto {
+  @IsEnum(LeadStatus)
+  status!: LeadStatus;
+}

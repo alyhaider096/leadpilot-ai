@@ -38,7 +38,7 @@ export function ConnectionNotice({ connected }: { connected: boolean }) {
     <div className="connection-notice" role="status">
       <strong>Backend is offline</strong>
       <span>
-        Start the NestJS API on port 3000 to load live agent data and validate
+        Start the NestJS API on port 3100 to load live agent data and validate
         emails.
       </span>
     </div>

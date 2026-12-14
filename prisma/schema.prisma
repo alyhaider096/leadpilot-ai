@@ -21,6 +21,29 @@ enum EvidenceConfidence {
   UNKNOWN
 }
 
+enum OrganizationRole {
+  OWNER
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  memberships  Membership[]
+}
+
+model Membership {
+  userId         String
+  organizationId String
+  role           OrganizationRole @default(OWNER)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, organizationId])
+  @@index([organizationId])
+}
+
 model Organization {
   id              String           @id @default(cuid())
   name            String
@@ -28,6 +51,7 @@ model Organization {
   updatedAt       DateTime         @updatedAt
   businessProfile BusinessProfile?
   leads           Lead[]
+  memberships     Membership[]
 }
 
 model BusinessProfile {

@@ -20,7 +20,7 @@ async function bootstrap() {
   const port = process.env.PORT || 3000;
   await app.listen(port, process.env.HOST || '127.0.0.1');
   
-  console.log(`🚀 LeadPilot AI Email Deliverability Module running on: http://localhost:${port}`);
+  console.log(`LeadPilot AI API running on: http://localhost:${port}`);
 }
 
 bootstrap();

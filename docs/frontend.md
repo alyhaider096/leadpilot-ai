@@ -7,9 +7,9 @@ This direction draws on the operational dashboard principles in the Obsidian vau
 ## Current navigation
 
 1. Overview: live agent counts, backend connection status, and next build steps.
-2. Leads: an Agenryx Lab worked example with one sourced research candidate and an explicit hold decision; live lead search is not connected yet.
+2. Leads: an authenticated workspace for manually saved companies, source evidence, and approval or rejection; live lead search is not connected yet.
 3. AI Team: live profiles from `GET /api/agents/profiles` with status, logic, output, access, and model parameters. The qualification page accepts manual sourced facts for a local-model preview.
 4. Deliverability: working syntax/MX check and a submitted-notification bounce preview; no mailbox event feed yet.
-5. Settings: current model default and planned provider connections, without a key entry form yet.
+5. Settings: authenticated business profile editing, current model default, and planned provider connections, without a key entry form yet.
 
-The Next.js server reads the agent profiles directly from the NestJS backend. The email form posts to a Next.js route handler, which forwards the request to NestJS. The browser never receives a database URL or provider credentials. Future customer data pages need authentication and tenant-scoped APIs before they show records. The current interface uses a compact sidebar, near-white workspace, dark ink and teal accents, readable statuses, and responsive layouts.
+The Next.js server reads agent profiles directly from the NestJS backend. Forms call Next.js route handlers, which forward requests to NestJS. Authentication uses an HTTP-only session cookie; business profiles and leads use tenant-scoped backend APIs. The browser never receives a database URL, provider credentials, or the JWT. The interface uses a compact sidebar, near-white workspace, dark ink and teal accents, readable statuses, and responsive layouts.

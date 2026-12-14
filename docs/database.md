@@ -2,7 +2,7 @@
 
 The local computer already has PostgreSQL 18 running as the `postgresql-x64-18` Windows service. The installed command-line client is at `D:\PostgreSQL\18\bin\psql.exe`; pgAdmin 4 is at `D:\PostgreSQL\18\pgAdmin 4`. Docker is not required for this local setup.
 
-The repository has a Prisma schema for organizations, business profiles, leads, and evidence. These tables are the foundation for lead discovery. The `leadpilot_ai` database and `leadpilot_app` login have been created locally, and the initial migration was applied. No current API writes to these tables yet. Authentication and organization access checks must be implemented before storing customer records through the app.
+The `leadpilot_ai` database and `leadpilot_app` login exist locally. Prisma migrations create users, organizations, memberships, business profiles, leads, and evidence. The backend writes business profiles and manually entered leads after checking the signed-in user's organization membership.
 
 ## Create the application database
 
@@ -13,7 +13,7 @@ CREATE ROLE leadpilot_app WITH LOGIN PASSWORD 'replace-with-your-own-password';
 CREATE DATABASE leadpilot_ai OWNER leadpilot_app;
 ```
 
-Do not commit the password to Git. Copy `.env.example` to `.env` in the repository root and replace the `DATABASE_URL` value with `postgresql://leadpilot_app:<password>@localhost:5432/leadpilot_ai?schema=public`. URL-encode reserved characters in the password.
+Do not commit the password to Git. Copy `.env.example` to `.env` in the repository root and replace the `DATABASE_URL` value with `postgresql://leadpilot_app:<password>@localhost:5432/leadpilot_ai?schema=public`. URL-encode reserved characters in the password. Set `JWT_SECRET` to a random value of at least 32 characters.
 
 Then run from the repository root:
 
@@ -22,8 +22,8 @@ npm run prisma:generate
 npm run prisma:deploy
 ```
 
-After the migration, refresh the `leadpilot_ai` database in pgAdmin. Its `public` schema should contain `Organization`, `BusinessProfile`, `Lead`, and `LeadEvidence`. The Prisma migration history table will also appear.
+After the migration, refresh the `leadpilot_ai` database in pgAdmin. Its `public` schema should contain `User`, `Membership`, `Organization`, `BusinessProfile`, `Lead`, and `LeadEvidence`. The Prisma migration history table will also appear. The application role cannot create Prisma's shadow database, so use `prisma:deploy` for these checked-in migrations rather than `prisma:migrate`.
 
 ## Connection boundaries
 
-The backend owns the database connection. The Next.js frontend must call backend APIs and must never receive `DATABASE_URL` or PostgreSQL credentials. The current email validator does not need the database. Future business profile and lead APIs will use these tables after authentication and tenant checks are in place.
+The backend owns the database connection. Next.js route handlers forward authenticated requests to the backend and never expose `DATABASE_URL`, PostgreSQL credentials, or the JWT to browser JavaScript. The current email validator does not need the database.

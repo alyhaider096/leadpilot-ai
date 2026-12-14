@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach NestJS (port 9229)",
+      "type": "node",
+      "request": "attach",
+      "port": 9229,
+      "restart": true,
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Open LeadPilot frontend",
+      "type": "pwa-chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:3101",
+      "webRoot": "${workspaceFolder}/frontend"
+    }
+  ]
+}
