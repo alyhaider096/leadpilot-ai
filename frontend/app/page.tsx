@@ -1,176 +1,35 @@
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Bot,
-  CircleCheck,
-  Compass,
-  MailCheck,
-  Search,
-  ShieldCheck,
-} from "lucide-react";
-import { ConnectionNotice } from "@/components/ui";
-import { getAgentProfiles } from "@/lib/backend";
+import { ArrowRight, ArrowUpRight, Check, CircleDot, Compass, Mail, ShieldCheck, Sparkles } from "lucide-react";
 
-export default async function OverviewPage() {
-  const { profiles, connected } = await getAgentProfiles();
-  const active = profiles.filter(
-    (profile) => profile.status === "active",
-  ).length;
-  const planned = profiles.filter(
-    (profile) => profile.status === "planned",
-  ).length;
+const steps = [
+  { n: "01", title: "Describe your business", copy: "Give LeadPilot your offer, target markets, and the facts that make a prospect worth your time." },
+  { n: "02", title: "Research with evidence", copy: "Review companies with source links, observed signals, and open questions in one clear queue." },
+  { n: "03", title: "Move the conversation", copy: "Keep decisions, contacts, and next actions together as outreach and inbox tools are connected." },
+];
 
-  return (
-    <div className="page-shell">
-      <div className="topline">
-        <span className="topline-label">WORKSPACE OVERVIEW</span>
-        <span className="topline-right">
-          <span
-            className={`small-indicator ${connected ? "online" : "offline"}`}
-          />
-          {connected ? "API connected" : "API offline"}
-        </span>
-      </div>
-      <div className="overview-greeting">
-        <div>
-          <span className="eyebrow">GOOD TO SEE YOU</span>
-          <h1>Your pipeline starts with the right leads.</h1>
-          <p>
-            Research, qualify, and review prospects in one place. Here is what
-            is ready today.
-          </p>
+export default function LandingPage() {
+  return <div className="landing">
+    <header className="landing-nav">
+      <Link href="/" className="landing-brand"><span className="landing-brand-mark"><CircleDot size={20} /></span>LeadPilot<span>AI</span></Link>
+      <nav aria-label="Public navigation"><a href="#how-it-works">How it works</a><a href="#workspace">Workspace</a><a href="#roadmap">Roadmap</a></nav>
+      <div className="landing-nav-actions"><Link href="/login" className="landing-signin">Sign in</Link><Link href="/register" className="landing-pill">Get started <ArrowUpRight size={15} /></Link></div>
+    </header>
+    <main>
+      <section className="landing-hero">
+        <div className="landing-glow" aria-hidden="true" />
+        <span className="landing-kicker"><Sparkles size={14} /> A clearer way to build your pipeline</span>
+        <h1>Find the right businesses.<br /><span>Know why they fit.</span></h1>
+        <p>LeadPilot brings prospect research, evidence, qualification, and your next sales action into one calm workspace. Start with your business profile and build a pipeline you can trust.</p>
+        <div className="landing-hero-actions"><Link href="/register" className="landing-cta">Create your workspace <ArrowRight size={17} /></Link><a href="#how-it-works" className="landing-secondary">See how it works <ArrowUpRight size={16} /></a></div>
+        <div className="landing-proof"><span><Check size={14} /> Private business workspace</span><span><Check size={14} /> Source-first lead review</span><span><Check size={14} /> Local AI option</span></div>
+        <div className="landing-preview" id="workspace" aria-label="Preview of LeadPilot workspace">
+          <div className="preview-side"><div className="preview-logo">◉ <strong>LeadPilot</strong></div><div className="preview-active">▦ &nbsp; Overview</div><div>⌕ &nbsp; Leads</div><div>✧ &nbsp; AI team</div><div>⚙ &nbsp; Settings</div><div className="preview-side-foot">Your private workspace</div></div>
+          <div className="preview-main"><div className="preview-top"><span>WORKSPACE / OVERVIEW</span><span><i /> API connected</span></div><div className="preview-title"><div><small>YOUR PIPELINE</small><h2>See what needs your attention.</h2><p>Every number reflects your own workspace.</p></div><div className="preview-action">Review leads ↗</div></div><div className="preview-metrics"><div><small>RESEARCHED</small><strong>—</strong><span>Companies with sources</span></div><div><small>IN REVIEW</small><strong>—</strong><span>Awaiting your decision</span></div><div><small>APPROVED</small><strong>—</strong><span>Ready for next steps</span></div></div><div className="preview-queue"><span>REVIEW QUEUE</span><div><b>Company research</b><em>Source evidence</em><em>Fit decision</em></div><p>Your researched companies will appear here.</p></div></div>
         </div>
-      </div>
-      <ConnectionNotice connected={connected} />
-
-      <section className="hero-card" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <div className="hero-kicker">
-            <Compass size={16} /> LEAD DISCOVERY
-          </div>
-          <h2 id="hero-title">Find companies that actually fit.</h2>
-          <p>
-            Define your ideal customer, search trusted sources, and see the
-            evidence behind every recommended lead.
-          </p>
-          <Link href="/leads" className="button button-light">
-            View discovery plan <ArrowUpRight size={17} />
-          </Link>
-        </div>
-        <div className="hero-visual" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="orbit orbit-three" />
-          <div className="orbit-center">
-            <Search size={28} />
-          </div>
-          <div className="orbit-chip chip-one">
-            <span className="chip-dot" /> Company fit
-          </div>
-          <div className="orbit-chip chip-two">
-            <span className="chip-dot" /> Source evidence
-          </div>
-          <div className="orbit-chip chip-three">
-            <span className="chip-dot" /> Human review
-          </div>
-        </div>
+        <p className="preview-caption">Illustrative interface. Counts and lead records appear only after you add them.</p>
       </section>
-
-      <div className="section-header">
-        <div>
-          <span className="eyebrow">AT A GLANCE</span>
-          <h2>System status</h2>
-        </div>
-        <Link href="/agents" className="text-link">
-          View AI team <ArrowUpRight size={16} />
-        </Link>
-      </div>
-      <div className="stat-grid">
-        <div className="stat-card">
-          <div className="stat-icon teal">
-            <Bot size={22} />
-          </div>
-          <span className="stat-label">Active workflows</span>
-          <strong>{connected ? active : "—"}</strong>
-          <span className="stat-foot">From your backend</span>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon blue">
-            <Compass size={22} />
-          </div>
-          <span className="stat-label">Planned agents</span>
-          <strong>{connected ? planned : "—"}</strong>
-          <span className="stat-foot">Awaiting implementation</span>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon violet">
-            <MailCheck size={22} />
-          </div>
-          <span className="stat-label">Email validation</span>
-          <strong className="stat-word">
-            {connected ? "Ready" : "Offline"}
-          </strong>
-          <span className="stat-foot">Syntax and domain MX checks</span>
-        </div>
-      </div>
-
-      <div className="overview-bottom">
-        <section className="panel next-steps">
-          <div className="panel-header">
-            <div>
-              <span className="eyebrow">BUILD PATH</span>
-              <h2>What comes next</h2>
-            </div>
-          </div>
-          <div className="step-row">
-            <div className="step-icon done">
-              <CircleCheck size={20} />
-            </div>
-            <div>
-              <strong>Verify email domains</strong>
-              <span>Validation workflow is available now.</span>
-            </div>
-            <span className="step-tag done-tag">Ready</span>
-          </div>
-          <div className="step-row">
-            <div className="step-icon">
-              <Search size={20} />
-            </div>
-            <div>
-              <strong>Connect a lead source</strong>
-              <span>
-                Search companies and decision makers using an authorized data
-                provider.
-              </span>
-            </div>
-            <span className="step-tag">Next</span>
-          </div>
-          <div className="step-row">
-            <div className="step-icon">
-              <ShieldCheck size={20} />
-            </div>
-            <div>
-              <strong>Review qualified leads</strong>
-              <span>Score fit, show sources, and approve before outreach.</span>
-            </div>
-            <span className="step-tag">Planned</span>
-          </div>
-        </section>
-        <section className="panel quick-action">
-          <div className="quick-action-icon">
-            <MailCheck size={24} />
-          </div>
-          <span className="eyebrow">AVAILABLE TOOL</span>
-          <h2>Check an email address</h2>
-          <p>
-            Test syntax and recipient domain mail records before adding a
-            contact.
-          </p>
-          <Link href="/deliverability" className="button button-primary">
-            Open validator <ArrowUpRight size={17} />
-          </Link>
-        </section>
-      </div>
-    </div>
-  );
+      <section className="landing-section" id="how-it-works"><div className="landing-section-heading"><span>THE WORKFLOW</span><h2>From your offer to a focused pipeline.</h2><p>A practical path for business development, with evidence visible at every decision.</p></div><div className="landing-steps">{steps.map((step) => <article key={step.n}><span>{step.n}</span><h3>{step.title}</h3><p>{step.copy}</p></article>)}</div></section>
+      <section className="landing-feature" id="roadmap"><div className="landing-feature-copy"><span>BUILT FOR REAL WORK</span><h2>A CRM with the context behind every lead.</h2><p>Save companies, record what you found, and approve or reject them in a private workspace. Discovery, document-grounded outreach, and inbox automation are the next connected modules.</p><Link href="/register">Start with your first lead <ArrowRight size={17} /></Link></div><div className="landing-feature-grid"><div><Compass size={22} /><strong>Research</strong><span>Source links and observed facts</span></div><div><ShieldCheck size={22} /><strong>Decide</strong><span>Reviewable fit decisions</span></div><div><Mail size={22} /><strong>Follow through</strong><span>Outreach and replies on the roadmap</span></div></div></section>
+    </main><footer className="landing-footer"><span>◉ LeadPilot AI</span><span>Built for thoughtful business development.</span><Link href="/login">Sign in <ArrowUpRight size={14} /></Link></footer>
+  </div>;
 }

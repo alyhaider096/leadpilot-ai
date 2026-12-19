@@ -51,6 +51,8 @@ export default async function AgentsPage() {
   ]);
   const active = profiles.filter((profile) => profile.status === "active");
   const planned = profiles.filter((profile) => profile.status === "planned");
+  const coreIds = ["orchestrator", "research", "qualification", "outreach", "conversation", "meeting", "crm_intelligence"];
+  const core = coreIds.map((id) => profiles.find((profile) => profile.id === id)).filter((profile): profile is AgentProfile => Boolean(profile));
 
   return (
     <div className="page-shell">
@@ -72,6 +74,7 @@ export default async function AgentsPage() {
         </span>
       </div>
       {connected && <div className="info-strip model-strip"><Cpu size={19} /><span>Local Ollama: {localModel?.chat.installed ? `${localModel.chat.model} ready` : "chat model unavailable"}. Embeddings: {localModel?.embedding.installed ? `${localModel.embedding.model} installed` : "unavailable"}.</span></div>}
+      {connected && <section className="agent-flow-panel" aria-label="Seven core agent roles"><div className="agent-flow-head"><span className="eyebrow">LEAD TO MEETING</span><h2>Seven roles, one visible handoff.</h2><p>The status of each role reflects the actual backend. Planned roles do not run automatically yet.</p></div><div className="agent-flow-steps">{core.map((profile, index) => <div className="agent-flow-step" key={profile.id}><span>{String(index + 1).padStart(2, "0")}</span><strong>{label(profile.id)}</strong><small>{profile.status}</small></div>)}</div></section>}
       {!connected ? (
         <div className="empty-panel">
           <Bot size={26} />

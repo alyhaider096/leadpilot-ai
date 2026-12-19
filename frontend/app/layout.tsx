@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
 import "./globals.css";
+import "./landing.css";
+import "./auth.css";
+import "./crm.css";
 
 export const metadata: Metadata = {
   title: "LeadPilot AI",
-  description: "A clearer workspace for lead research and outreach.",
+  description: "Research the right businesses, manage your pipeline, and keep every decision grounded in evidence.",
 };
 
 export default function RootLayout({

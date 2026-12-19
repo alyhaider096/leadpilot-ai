@@ -9,6 +9,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { BusinessProfileModule } from './business-profile/business-profile.module';
 import { LeadsModule } from './leads/leads.module';
+import { OverviewModule } from './overview/overview.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { LeadsModule } from './leads/leads.module';
     AuthModule,
     BusinessProfileModule,
     LeadsModule,
+    OverviewModule,
     AgentsModule,
   ],
   controllers: [AppController],

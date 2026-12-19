@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleHelp,
   LayoutDashboard,
+  Columns3,
   Menu,
   Search,
   Settings2,
@@ -18,8 +19,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const navItems = [
-  { label: "Overview", href: "/", icon: LayoutDashboard },
+  { label: "Overview", href: "/overview", icon: LayoutDashboard },
   { label: "Leads", href: "/leads", icon: Search },
+  { label: "Pipeline", href: "/pipeline", icon: Columns3 },
   { label: "AI Team", href: "/agents", icon: Bot },
   { label: "Deliverability", href: "/deliverability", icon: Activity },
   { label: "Settings", href: "/settings", icon: Settings2 },
@@ -46,7 +48,7 @@ export function Sidebar() {
     <>
       <div className="mobile-bar">
         <Link
-          href="/"
+          href="/overview"
           className="brand brand-mobile"
           onClick={() => setOpen(false)}
         >
@@ -76,7 +78,7 @@ export function Sidebar() {
       )}
       <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
         <div className="sidebar-top">
-          <Link href="/" className="brand" onClick={() => setOpen(false)}>
+          <Link href="/overview" className="brand" onClick={() => setOpen(false)}>
             <span className="brand-mark">
               <span />
             </span>

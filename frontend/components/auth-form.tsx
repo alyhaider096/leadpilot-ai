@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiJson } from "@/lib/client-api";
+import { ArrowRight, CheckCircle2, CircleDot, Compass, MailCheck, Sparkles } from "lucide-react";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -28,7 +29,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           ...(registering ? { businessName } : {}),
         }),
       });
-      router.replace("/leads");
+      router.replace("/overview");
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not sign in.");
@@ -38,7 +39,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="auth-wrap">
+    <div className="auth-experience">
+      <div className="auth-scene" aria-label="LeadPilot workflow illustration">
+        <video className="auth-video" autoPlay muted loop playsInline aria-hidden="true" poster="/lead-flow-poster.svg"><source src="/lead-flow.mp4" type="video/mp4" /></video>
+        <div className="auth-scene-orbit orbit-a" /><div className="auth-scene-orbit orbit-b" />
+        <div className="auth-scene-head"><span><CircleDot size={18} /> LeadPilot AI</span><small>YOUR BUSINESS DEVELOPMENT WORKSPACE</small></div>
+        <div className="auth-scene-copy"><span><Sparkles size={14} /> FROM SIGNAL TO CONVERSATION</span><h2>Make every lead<br />worth a closer look.</h2><p>Research the right companies. See the evidence. Know your next move.</p></div>
+        <div className="auth-flow" aria-hidden="true"><div className="auth-flow-card flow-one"><Compass size={17} /><div><small>01 / DISCOVER</small><strong>Find a company</strong></div></div><div className="auth-flow-line" /><div className="auth-flow-card flow-two"><CheckCircle2 size={17} /><div><small>02 / QUALIFY</small><strong>Check the fit</strong></div></div><div className="auth-flow-line" /><div className="auth-flow-card flow-three"><MailCheck size={17} /><div><small>03 / CONNECT</small><strong>Start a conversation</strong></div></div></div>
+        <div className="auth-scene-bottom">Built around real evidence <ArrowRight size={15} /></div>
+      </div>
+      <div className="auth-form-side"><div className="auth-wrap">
       <Link href="/" className="brand">
         <span className="brand-mark">
           <span />
@@ -107,6 +117,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </Link>
         </p>
       </section>
+      </div></div>
     </div>
   );
 }

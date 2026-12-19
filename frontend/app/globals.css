@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #173a38;
-  --muted: #6d807d;
-  --line: #e1e9e6;
-  --canvas: #f7faf9;
-  --teal: #147d72;
-  --teal-dark: #0d5b53;
-  --soft: #e9f5f1;
+  --ink: #f2f6f2;
+  --muted: #aebbb6;
+  --line: #2a3430;
+  --canvas: #0b0f0d;
+  --teal: #9be7c3;
+  --teal-dark: #b9f0cf;
+  --soft: #17271d;
 }
 * {
   box-sizing: border-box;
@@ -78,7 +78,7 @@ a {
   width: 256px;
   position: fixed;
   inset: 0 auto 0 0;
-  background: #fff;
+  background: #111713;
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -98,7 +98,7 @@ a {
   font-size: 1.32rem;
   font-weight: 800;
   letter-spacing: -0.055em;
-  color: #173c39;
+  color: #f2f6f2;
   white-space: nowrap;
 }
 .brand-ai {
@@ -151,8 +151,8 @@ a {
   place-items: center;
   flex: none;
   border-radius: 9px;
-  background: #d9f0e9;
-  color: #12675f;
+  background: #1b3928;
+  color: #b8ebc9;
   font-size: 0.73rem;
   font-weight: 800;
 }
@@ -1551,3 +1551,6 @@ a {
 .signout-link { width: 100%; border: 0; background: none; text-align: left; }
 @media (max-width: 1100px) { .workspace-grid { grid-template-columns: 1fr; } }
 @media (max-width: 650px) { .workspace-panel, .auth-card { padding: 22px; } .two-fields { grid-template-columns: 1fr; } }
+
+/* Dark CRM theme. Existing pages share these surface classes. */
+.main-content{background:#0b0f0d}.sidebar,.panel,.stat-card,.setting-card,.workspace-panel,.auth-card{background:#151c17!important;border-color:#2c3930!important;color:#eef4ef}.workspace-switcher,.sidebar-help,.lead-details,.empty-state,.filter-row button,.review-actions button{background:#1b281f!important;border-color:#304136!important;color:#d8e9dd}.workspace-copy span,.sidebar-footnote,.nav-label,.nav-link,.topline,.topline-right,.field,.setting-card p,.result-empty p,.result-panel p,.lead-meta{color:#a9bbae}.workspace-copy strong,.sidebar-help strong,.nav-link:hover,.nav-link-active,.workspace-panel-head h2,.auth-card h1,.lead-title,.setting-card h2,.crm-overview h1,.crm-overview h2{color:#f2f6f2}.nav-link:hover,.nav-link-active{background:#213727}.nav-link-active{color:#b8edc7}.brand-mark{border-color:#9be7c3}.brand-mark:before{border-color:#57946d}.brand-mark span{background:#a5e8bb}.button-primary{background:#a8e9c0!important;color:#112018!important}.field input,.field textarea,.field select{background:#101713!important;color:#f2f6f2!important;border-color:#385044!important}.field input::placeholder,.field textarea::placeholder{color:#758a7d}.topline{border-color:#2a3430}.eyebrow{color:#a2deb5}.auth-main{background:radial-gradient(circle at 50% 25%,#25433155,transparent 35%),#0b0f0d}.auth-switch a,.text-link{color:#a9e7bc}.form-hint,.empty-note{color:#a4b8aa}.crm-head{display:flex;justify-content:space-between;align-items:end;gap:20px;padding:48px 0 38px}.crm-head h1{font-size:clamp(2.1rem,4vw,3.8rem);letter-spacing:-.055em;margin:12px 0 7px}.crm-head p{margin:0;color:#9daf9f}.crm-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.crm-metrics>div{position:relative;background:#151e18;border:1px solid #304036;border-radius:15px;padding:25px;min-height:155px;display:flex;flex-direction:column}.crm-metrics span{font-size:.67rem;letter-spacing:.13em;color:#9ac9a6;font-weight:700}.crm-metrics strong{font-size:2.7rem;line-height:1.1;margin:16px 0 6px;letter-spacing:-.06em}.crm-metrics small{font-size:.75rem;color:#9bab9e}.crm-metrics svg{position:absolute;right:23px;top:24px;color:#85b996}.crm-overview-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:17px;margin-top:20px}.crm-queue,.crm-next{padding:28px}.crm-panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}.crm-panel-head h2,.crm-next h2{margin:6px 0;font-size:1.35rem;letter-spacing:-.03em}.crm-company{display:flex;justify-content:space-between;padding:15px 0;border-top:1px solid #304036}.crm-company>div{display:flex;flex-direction:column;gap:3px}.crm-company span,.crm-next p{font-size:.78rem;color:#9daf9f}.crm-company a{color:#b5e8c2}.crm-next p{line-height:1.7}.crm-next .text-link{display:flex;align-items:center;gap:8px;margin-top:25px}@media(max-width:1050px){.crm-metrics{grid-template-columns:repeat(2,1fr)}.crm-overview-grid{grid-template-columns:1fr}}@media(max-width:650px){.crm-head{align-items:start;flex-direction:column}.crm-metrics{gap:9px}.crm-metrics>div{padding:17px;min-height:125px}.crm-metrics strong{font-size:2rem}}
