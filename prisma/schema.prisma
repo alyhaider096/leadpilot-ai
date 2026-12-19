@@ -31,6 +31,7 @@ model User {
   passwordHash String
   createdAt    DateTime     @default(now())
   memberships  Membership[]
+  mailboxOAuthStates MailboxOAuthState[]
 }
 
 model Membership {
@@ -52,6 +53,32 @@ model Organization {
   businessProfile BusinessProfile?
   leads           Lead[]
   memberships     Membership[]
+  mailboxConnection MailboxConnection?
+  mailboxOAuthStates MailboxOAuthState[]
+}
+
+model MailboxConnection {
+  id                     String @id @default(cuid())
+  organizationId         String @unique
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider               String @default("gmail")
+  email                  String
+  refreshTokenCiphertext String
+  scopes                 String[]
+  connectedAt            DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model MailboxOAuthState {
+  hash           String @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 model BusinessProfile {

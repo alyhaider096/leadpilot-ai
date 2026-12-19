@@ -111,7 +111,7 @@ export function LeadsWorkspace({ businessName }: { businessName: string }) {
       <PageHeading
         eyebrow="LEAD WORKSPACE"
         title="Research with evidence."
-        description="Save a real company and the fact you observed. Review it before any outreach. Automated discovery is the next module."
+        description="Save a real company and the fact you observed, or use the bounded public-source search. Review every candidate before outreach."
       />
       <div className="workspace-grid">
         <section className="panel workspace-panel">

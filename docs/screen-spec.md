@@ -9,9 +9,10 @@ The public page has its own header and footer. Authenticated pages use a persist
 | Route/screen | Owner's task | Primary content and states |
 | --- | --- | --- |
 | `/` public landing | Understand product and start | Promise, workflow, example evidence card, feature sections, transparent current availability, signup/login calls to action. No fake customer outcomes. |
-| `/register`, `/login` | Enter private workspace | Split layout with a locally rendered abstract background video and an animated discover → qualify → connect sequence; validation, duplicate email, bad credentials, backend offline. Video is muted, loops, has a poster and disappears under reduced-motion preference. |
+| `/register`, `/login` | Enter private workspace | Split layout with a locally rendered abstract background video, a glass CRM preview inspired by the user-supplied 21st.dev auth reference, and an animated discover → qualify → connect sequence; validation, duplicate email, bad credentials, backend offline. Video is muted, loops, has a poster and disappears under reduced-motion preference. |
 | `/overview` | Decide what to do today | Real lead counts by stage, recent activity, overdue tasks, connected services and actionable empty state. |
 | `/leads` | Find and review companies | Existing manual entry and list plus future search runs, filters, source badges, score and review queue. |
+| `/discovery` | Find candidate companies | Bounded OpenStreetMap search by city/type; source and website links; explicit save to the lead review queue. No contact or buying-intent claims. |
 | `/leads/:id` | Judge one company | Company facts, evidence timeline, status history, linked contacts, notes, tasks, agent reasoning and outreach state. |
 | `/contacts` | Manage people and routes | Name, role, company, sourced email/contact route, verification state, owner and duplicate review. |
 | `/pipeline` | Manage opportunities | Current read-only company stage board based on saved lead statuses; owner, value, next action and stale-deal indicators are planned. |

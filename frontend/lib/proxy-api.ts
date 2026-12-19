@@ -24,6 +24,7 @@ export async function forward(
   request: NextRequest,
   path: string,
   method: "GET" | "POST" | "PUT" | "PATCH",
+  timeoutMs = 15000,
 ) {
   if (method !== "GET") {
     const denied = rejectCrossOrigin(request);
@@ -50,7 +51,7 @@ export async function forward(
       },
       body,
       cache: "no-store",
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const data = await response.json();
     return NextResponse.json(data, { status: response.status });

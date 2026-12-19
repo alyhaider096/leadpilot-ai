@@ -18,18 +18,22 @@ This checklist tracks shipped behavior, not screens with demonstration data. Com
 
 ## 2. Discovery and decision quality
 
+- [x] Bounded OpenStreetMap pilot search for four cities and four business types; source review and manual save to CRM.
 - [ ] Pilot market and permitted source adapter with a documented usage budget.
 - [ ] Bounded search run, normalization, duplicate review, sourced website observations and partial failure states.
 - [ ] Rule result plus optional Qwen extraction/explanation; owner review and measured shortlist quality.
 
 ## 3. Business knowledge and approved outreach
 
+- [x] Agenryx public-site brief and a reviewable profile preset; no workspace data is overwritten automatically.
+- [x] Approved-lead draft preview using a bounded local-model focus with deterministic fallback; no recipient or send action.
 - [ ] Document upload, parsing, chunk provenance, retrieval and removal.
 - [ ] Draft from selected offer and observed lead facts with citations and owner approval.
 - [ ] Provider-independent campaign records, schedule and pending-recipient suppression check.
 
 ## 4. Mailbox and conversation operations
 
+- [x] Gmail OAuth initiation/callback, one-time state, encrypted token record, and connection status; owner credentials and consent still required.
 - [ ] OAuth mailbox connection, encrypted tokens, send job and provider event log.
 - [ ] Reply sync and unified inbox; cancel follow-ups on reply, bounce, unsubscribe or manual block.
 - [ ] Drafted responses, meeting suggestions, sending health and accurate analytics.

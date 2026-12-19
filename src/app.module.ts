@@ -10,6 +10,9 @@ import { AuthModule } from './auth/auth.module';
 import { BusinessProfileModule } from './business-profile/business-profile.module';
 import { LeadsModule } from './leads/leads.module';
 import { OverviewModule } from './overview/overview.module';
+import { DiscoveryModule } from './discovery/discovery.module';
+import { OutreachModule } from './outreach/outreach.module';
+import { MailboxModule } from './mailbox/mailbox.module';
 
 @Module({
   imports: [
@@ -24,6 +27,9 @@ import { OverviewModule } from './overview/overview.module';
     BusinessProfileModule,
     LeadsModule,
     OverviewModule,
+    DiscoveryModule,
+    OutreachModule,
+    MailboxModule,
     AgentsModule,
   ],
   controllers: [AppController],

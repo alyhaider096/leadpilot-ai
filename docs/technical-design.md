@@ -12,6 +12,8 @@ Existing `User`, `Membership`, `Organization`, `BusinessProfile`, `Lead`, and `L
 
 Existing routes: `/api/auth/*`, `GET/PUT /api/business-profile`, `GET/POST /api/leads`, `GET/PATCH /api/leads/:id`, `/api/agents/*`, `/api/email-validation/validate`, and `/api/bounce-detection/classify`. Preserve their responses for the current frontend.
 
+The pilot now also exposes `POST /api/discovery/search` for bounded OpenStreetMap candidates, `POST /api/outreach/leads/:id/draft` for an approved-lead draft preview, and `GET /api/mailbox/status`, `POST /api/mailbox/google/start`, and the Gmail OAuth callback. Public map data is not automatically saved. The callback uses a one-time state tied to the initiating user and organization; refresh tokens are encrypted at rest. No Gmail send or read job is active.
+
 | Planned interface | Purpose |
 | --- | --- |
 | `GET /api/overview` | Real organization-scoped counts and recent activity. |

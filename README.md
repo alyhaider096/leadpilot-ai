@@ -14,17 +14,19 @@ The project uses a React-based Next.js frontend, a NestJS backend, and PostgreSQ
 
 ## Implemented now
 
-**Foundation:** Business signup and login create a private organization. Users can save a business profile and manually researched leads with source evidence, then approve or reject them. Next.js stores the 12-hour JWT in an HTTP-only cookie; NestJS checks membership before returning customer data. See [foundation setup](docs/foundation.md).
+**Foundation:** Business signup and login create a private organization. Users can save a business profile and manually researched leads with source evidence, then approve or reject them. Next.js stores the 12-hour JWT in an HTTP-only cookie; NestJS checks membership before returning customer data. The public landing, dark CRM overview, pipeline, and source-evidence detail are available. See [foundation setup](docs/foundation.md) and the [delivery checklist](docs/milestones.md).
+
+**Current pilot:** The Discovery screen searches bounded OpenStreetMap listings in four cities and lets a person save selected companies for review. It does not find email addresses or infer buying intent. Approved leads can produce an email draft preview using a saved business profile; local Qwen chooses only a bounded focus and the fallback works without it. Gmail OAuth start, callback, encrypted server-side token storage, status, and disconnect routes are in place, but sending and inbox sync are not. See the [Agenryx pilot brief](docs/agenryx-pilot-brief.md) and [email operations](docs/email-operations.md). The first-user profile preset must be reviewed and saved explicitly.
 
 - `GET /` returns service information.
 - `GET /health` returns process health, without checking external services.
 - `POST /api/email-validation/validate` checks email syntax with Zod and the recipient domain's MX records. Example request: `{ "email": "person@example.com" }`. It returns `email`, `valid`, `checks.syntax`, `checks.mx`, and a `reason` when validation fails. `checks.mx` is `null` when DNS is unavailable after retries.
-- `GET /api/agents/profiles` lists each agent's inputs, logic, result, intended access, allowed tools, approval flag, and model parameters. Qualification and email verification are active.
+- `GET /api/agents/profiles` lists each agent's inputs, logic, result, intended access, allowed tools, approval flag, and model parameters. Qualification, outreach draft, email verification, and submitted bounce classification are active; the remaining roles are marked planned.
 - `GET /api/agents/local-model` reports whether the configured Ollama chat and embedding models are installed.
 - `POST /api/agents/qualify` scores a manually supplied company against target criteria and asks the local model to explain the result. It remains a development preview until this endpoint is protected by authentication.
 - `POST /api/bounce-detection/classify` classifies a submitted delivery notification as hard, soft, blocked, delivered, or unknown and recommends a next action. It does not read a mailbox, update suppression, or resend. It remains a development preview until this endpoint is protected by authentication.
 
-The backend has separate `EmailValidationModule`, `DnsValidationModule`, `BounceDetectionModule`, and `AgentsModule` modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. Bounce classification uses deterministic rules on submitted delivery notifications. Qualification uses a rule-based fit score with an optional local-model explanation. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. The `frontend/` app has a live agent directory, email validation and bounce preview forms, and manual qualification preview; automated lead discovery and mailbox ingestion remain planned.
+The backend has separate email validation, DNS, bounce, agent, discovery, outreach, and mailbox modules. Email verification runs as a two-step LangGraph workflow: syntax, then MX lookup if syntax passes. Bounce classification uses deterministic rules on submitted delivery notifications. Qualification uses a rule-based fit score with an optional local-model explanation. The DNS module retries temporary lookup errors three times with exponential backoff and caches results for 24 hours in process memory. Cache entries are lost on restart; Redis caching and DNS rate limiting are planned. Search-run history, automated website research, mailbox ingestion, and sending remain planned.
 
 ## Planned Features
 
@@ -38,10 +40,11 @@ The backend has separate `EmailValidationModule`, `DnsValidationModule`, `Bounce
 
 ## Technology Stack
 
-- **In use**: NestJS, TypeScript, Zod, LangGraph, Next.js, React, and Tailwind CSS
+- **In use**: NestJS, TypeScript, Zod, LangGraph, Next.js, React, and CSS
 - **In use for accounts and leads**: PostgreSQL, Prisma, JWT, and Argon2
 - **In use for local qualification**: Ollama Qwen3 4B Instruct
-- **Planned**: BullMQ with Redis, Gmail API, additional agent workflows, and deployment to Vercel plus backend hosting
+- **Partially implemented**: Gmail OAuth connection and local Qwen outreach focus. Mailbox sync and sending remain planned.
+- **Planned**: BullMQ with Redis, additional agent workflows, and deployment to Vercel plus backend hosting
 
 The current LangGraph workflow is implemented in TypeScript inside NestJS. Python is not part of the running stack; it could be added later as a separate AI service if a specific integration needs it.
 
@@ -60,6 +63,8 @@ npm install
 ```
 
 Set `DATABASE_URL` and a random `JWT_SECRET` of at least 32 characters in the root `.env`, then run `npm run prisma:deploy`. Accounts and saved leads require PostgreSQL. To run optional local qualification explanations, start Ollama with `qwen3:4b-instruct` installed.
+
+To connect Gmail, follow [email operations](docs/email-operations.md). A Google OAuth client ID and secret, the exact backend callback URI, and a server-only `MAILBOX_ENCRYPTION_KEY` are required. A connected mailbox cannot send until the remaining approval, suppression, and worker modules are implemented.
 
 ## Running the Application
 

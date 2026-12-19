@@ -7,6 +7,7 @@ import {
   Bot,
   ChevronRight,
   CircleHelp,
+  Compass,
   LayoutDashboard,
   Columns3,
   Menu,
@@ -21,6 +22,7 @@ import { useRouter } from "next/navigation";
 const navItems = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard },
   { label: "Leads", href: "/leads", icon: Search },
+  { label: "Discover", href: "/discovery", icon: Compass },
   { label: "Pipeline", href: "/pipeline", icon: Columns3 },
   { label: "AI Team", href: "/agents", icon: Bot },
   { label: "Deliverability", href: "/deliverability", icon: Activity },

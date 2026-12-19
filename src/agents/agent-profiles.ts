@@ -66,10 +66,10 @@ export const AGENT_PROFILES = z.array(agentProfileSchema).parse([
     requiresApproval: false, allowedTools: ['score_lead', 'check_ideal_customer_profile'],
   },
   {
-    id: 'outreach', purpose: 'Draft personalized email', status: 'planned',
+    id: 'outreach', purpose: 'Prepare a reviewable email draft', status: 'active',
     inputs: ['Approved lead', 'Business offer', 'Verified research'],
-    logic: 'Draft from verified lead facts and business knowledge, with review required before any send.',
-    output: 'Personalized email draft and supporting source references.',
+    logic: 'Choose one bounded angle with local Qwen when available and render a grounded template from the saved business profile. Never infer a recipient or send.',
+    output: 'Reviewable email draft, source references, and model-use status.',
     dataAccess: ['Approved lead record', 'Business knowledge'], model: model(0.6), maxSteps: 8,
     requiresApproval: true, allowedTools: ['retrieve_business_knowledge', 'create_email_draft'],
   },

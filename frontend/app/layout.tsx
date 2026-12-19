@@ -4,6 +4,9 @@ import "./globals.css";
 import "./landing.css";
 import "./auth.css";
 import "./crm.css";
+import "./discovery.css";
+import "./outreach.css";
+import "./mailbox.css";
 
 export const metadata: Metadata = {
   title: "LeadPilot AI",

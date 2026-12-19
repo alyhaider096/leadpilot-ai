@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { KeyRound, Server, ShieldCheck } from "lucide-react";
 import { PageHeading } from "@/components/ui";
 import { apiJson } from "@/lib/client-api";
+import { agenryxPreset } from "@/lib/agenryx-preset";
+import { MailboxSettings } from "@/components/mailbox-settings";
 
 type Profile = {
   companyName: string;
@@ -146,6 +148,7 @@ export function BusinessSettings({
             <p className="empty-note">Loading profile…</p>
           ) : (
             <form className="stack-form" onSubmit={save}>
+              {businessName.toLowerCase().includes("agenryx") && <div className="preset-panel"><strong>Agenryx Lab website brief</strong><p>Load a sourced starting profile based on the public site. Review every field before saving.</p><button type="button" className="button" onClick={() => setForm({ ...agenryxPreset })}>Use Agenryx website brief</button><a href="https://www.agenryxlab.com/" target="_blank" rel="noreferrer">Open source website</a></div>}
               <label className="field">
                 Business name
                 <input
@@ -249,6 +252,7 @@ export function BusinessSettings({
           )}
         </section>
         <section className="workspace-aside">
+          <MailboxSettings />
           <div className="panel setting-card">
             <div className="setting-icon">
               <Server size={24} />
