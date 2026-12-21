@@ -279,6 +279,7 @@ export function LeadsWorkspace({ businessName }: { businessName: string }) {
                       >
                         Inspect source <ArrowUpRight size={15} />
                       </a>
+                      <p><a className="text-link" href={"/leads/"+lead.id}>Open research and outreach</a></p>
                       <div className="review-actions">
                         <button
                           disabled={busy}

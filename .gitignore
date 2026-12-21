@@ -47,3 +47,7 @@ lerna-debug.log*
 # Temp
 *.tmp
 *.swp
+
+# Local reports and workspace exports
+/output/
+__pycache__/

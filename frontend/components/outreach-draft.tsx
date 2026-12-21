@@ -1,20 +1,358 @@
 "use client";
-
-import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { MeetingInvitation } from "./meeting-invitation";
 import { apiJson } from "@/lib/client-api";
 
-type Draft = { recipient: null; subject: string; body: string; model: { name: string | null; used: boolean }; sources: { url: string | null; role: string }[]; reviewNote: string; sendAvailable: false };
+type Evidence = {
+  id: string;
+  url: string;
+  observation: string;
+  confidence: string;
+};
+type Email = { subject: string; body: string; recipient: string };
+type Flow = Email & { state: string; reply?: string; replyIntent?: string; meetingAt?: string };
+type Snapshot = { flow: Flow | null; sender: string | null };
+const blank = { subject: "", body: "", recipient: "" };
 
-export function OutreachDraft({ leadId, status }: { leadId: string; status: string }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
+export function OutreachDraft({
+  leadId,
+  status,
+  evidence,
+}: {
+  leadId: string;
+  status: string;
+  evidence: Evidence[];
+}) {
+  const router = useRouter();
+  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [email, setEmail] = useState(blank);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function generate() {
-    setBusy(true); setError("");
-    try { setDraft(await apiJson<Draft>(`/api/outreach/leads/${leadId}/draft`, { method: "POST" })); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not prepare draft."); }
-    finally { setBusy(false); }
+  const [contacts, setContacts] = useState<{email: string;sourceUrl:string}[]>();
+  const [note, notify] = useState("");
+  const [source, choose] = useState("");
+  const [quote, setQuote] = useState("");
+  const [solution, setSolution] = useState("");
+  const [cloud, useCloud] = useState(false);
+  const [industry, setIndustry] = useState("");
+  const [geography, setGeography] = useState("");
+  const [reply, setReply] = useState("");
+  const [replyIntent, setReplyIntent] = useState("unclassified");
+  const [time, setTime] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const selected = evidence.find((e) => e.id === source);
+  const path = "/api/flow/" + leadId;
+  const { flow, sender } = snapshot ?? {};
+  const saved =
+    flow?.state === "DRAFT" &&
+    flow.recipient === email.recipient &&
+    flow.body === email.body &&
+    flow.subject === email.subject;
+  async function read() {
+    const data = await apiJson<Snapshot>(path, {
+      method: "POST",
+      body: JSON.stringify({ kind: "read" }),
+    });
+    setSnapshot(data);
+    if (data.flow) {
+      const { subject, body, recipient } = data.flow;
+      setEmail({ subject, body, recipient });
+    }
   }
-  return <section className="panel lead-detail-panel outreach-panel"><span className="eyebrow">OUTREACH AGENT</span><h2>Prepare the first conversation.</h2><p>A draft uses your saved business profile and an approved lead. It never chooses an email address or sends a message.</p>{status === "APPROVED" ? <button type="button" className="button button-primary" disabled={busy} onClick={() => void generate()}><Sparkles size={16} /> {busy ? "Preparing draft…" : draft ? "Regenerate draft" : "Prepare email draft"}</button> : <p className="pipeline-empty">Approve this company in the lead review queue to unlock a draft.</p>}{error && <p className="form-error" role="alert">{error}</p>}{draft && <div className="draft-preview"><div><span>TO</span><strong>Choose and verify a recipient later</strong></div><div><span>SUBJECT</span><strong>{draft.subject}</strong></div><div className="draft-body"><span>MESSAGE</span><pre>{draft.body}</pre></div><p>{draft.reviewNote}</p><small>Focus chosen by {draft.model.used ? draft.model.name : "the safe fallback"}. This preview is not saved or sent.</small><details><summary>Sources considered</summary>{draft.sources.filter((source) => source.url).map((source, index) => <a key={`${source.url}-${index}`} href={source.url!} target="_blank" rel="noreferrer">{source.role}</a>)}</details></div>}</section>;
+  useEffect(() => {
+    void read().catch(() => notify("Unable to load saved outreach."));
+  }, [path]);
+  async function run(kind: string, fields: object = {}) {
+    setBusy(true);
+    notify("");
+    setConfirm(false);
+    try {
+      const result = await apiJson<{
+        notice?: string; contacts?: {email:string;sourceUrl:string}[]; draftBy?: string;
+        body: string;
+        subject: string;
+      }>(path, { method: "POST", body: JSON.stringify({ kind, ...fields }) });
+      if (kind === "contacts") setContacts(result.contacts ?? []);
+      else if (kind === "compose")
+        setEmail({ ...email, subject: result.subject, body: result.body });
+      else {
+        if (kind !== "research") await read();
+        router.refresh();
+      }
+      notify(
+        result.notice ?? "Draft prepared. Check the wording and recipient.",
+      );
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Action failed.");
+      if (kind === "send") await read().catch(() => undefined);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="panel lead-detail-panel lead-flow">
+      <h2>Research and outreach</h2>
+      <p>
+        Check the company website for services, past projects and published
+        results. Headings identify search topics. Missing results remain
+        unknown. The date in the timeline is when we checked. Verify dates and
+        claims on the original page.
+      </p>
+      <button
+        disabled={busy}
+        className="button button-primary"
+        onClick={() => run("research")}
+      >
+        Build company report (3 Tavily searches)
+      </button>
+      {["DISCOVERED", "QUALIFIED"].includes(status) && (
+        <>
+          <h3>Check fit against your business profile</h3>
+          <label className="field">
+            Industry
+            <input
+              value={industry}
+              onChange={(e) => setIndustry(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            Location
+            <input
+              value={geography}
+              onChange={(e) => setGeography(e.target.value)}
+            />
+          </label>
+          <button
+            className="button button-primary"
+            disabled={busy || !industry || !geography}
+            onClick={() => run("score", { industry, geography })}
+          >
+            Score existing evidence
+          </button>
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={busy || !industry || !geography}
+            onClick={() => run("review", { industry, geography })}
+          >
+            Research and qualify together
+          </button>
+          <a className="text-link" href="/leads">
+            Review and approve in Leads
+          </a>
+        </>
+      )}
+      {status === "APPROVED" &&
+        snapshot &&
+        (!flow || flow.state === "DRAFT") && (
+          <>
+            <h3>Personalize the first email</h3>
+            <label className="field">
+              Source
+              <select
+                value={source}
+                onChange={(e) => {
+                  choose(e.target.value);
+                  setQuote("");
+                }}
+              >
+                <option value="">Choose evidence</option>
+                {evidence.map((e, i) => (
+                  <option key={e.id} value={e.id}>
+                    {i + 1}. {e.url}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selected && (
+              <>
+                <p>{selected.observation}</p>
+                <a
+                  className="text-link"
+                  href={selected.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Verify on original page
+                </a>
+              </>
+            )}
+            <label className="field">
+              Exact excerpt you checked (10 to 180 characters)
+              <input
+                value={quote}
+                maxLength={180}
+                onChange={(e) => setQuote(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              How could your business help?
+              <input
+                value={solution}
+                maxLength={180}
+                onChange={(e) => setSolution(e.target.value)}
+              />
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={cloud}
+                onChange={(e) => useCloud(e.target.checked)}
+              />{" "}
+              Share draft with OpenAI for editing (optional)
+            </label>
+            <button
+              className="button button-primary"
+              disabled={
+                busy ||
+                !solution ||
+                quote.length < 10 ||
+                !selected?.observation.includes(quote)
+              }
+              onClick={() =>
+                run("compose", { evidenceId: source, quote, solution, cloud })
+              }
+            >
+              Prepare personalized draft
+            </button>
+            <h3>Review email</h3>
+          <button type="button" className="button" disabled={busy} onClick={() => run("contacts")}>Find emails on the company website</button>
+          {contacts && (contacts.length ? <ul>{contacts.map(contact => <li key={contact.email}>
+            <button type="button" className="button" onClick={() => {setEmail({...email, recipient:contact.email});setConfirm(false);}}>Use {contact.email}</button>{" "}
+            <a className="text-link" href={contact.sourceUrl} target="_blank" rel="noreferrer">Check source</a>
+          </li>)}</ul> : <p>No published email on this company domain appeared in the search excerpts.</p>)}
+
+            {(["recipient", "subject", "body"] as const).map((k) => (
+              <label key={k} className="field">
+                {k === "recipient"
+                  ? "Recipient email"
+                  : k === "body"
+                    ? "Message"
+                    : "Subject"}
+                {k === "body" ? (
+                  <textarea
+                    rows={10}
+                    value={email.body}
+                    onChange={(e) =>
+                      setEmail({ ...email, body: e.target.value })
+                    }
+                  />
+                ) : (
+                  <input
+                    value={email[k]}
+                    onChange={(e) =>
+                      setEmail({ ...email, [k]: e.target.value })
+                    }
+                  />
+                )}
+              </label>
+            ))}
+            <button
+              className="button button-primary"
+              disabled={busy || saved}
+              onClick={() => run("save", email)}
+            >
+              Save draft
+            </button>
+            {sender && saved ? (
+              <>
+                {confirm ? (
+                  <button
+                    className="button button-primary"
+                    disabled={busy}
+                    onClick={() =>
+                      run("send", { ...email, sender, approved: true })
+                    }
+                  >
+                    Approve and send from {sender} to {email.recipient}
+                  </button>
+                ) : (
+                  <button
+                    className="button button-primary"
+                    disabled={busy}
+                    onClick={() => setConfirm(true)}
+                  >
+                    Review Zoho send
+                  </button>
+                )}
+              </>
+            ) : (
+              !sender && (
+                <a className="text-link" href="/settings">
+                  Connect Zoho in Settings to send
+                </a>
+              )
+            )}
+          </>
+        )}
+      {flow && flow.state !== "DRAFT" && (
+        <>
+          <h3>
+            {flow.state === "ACCEPTED"
+              ? "Accepted by Zoho"
+              : "Check Zoho Sent before taking further action"}
+          </h3>
+          <p>
+            {flow.recipient} / {flow.subject}
+          </p>
+          <p style={{ whiteSpace: "pre-wrap" }}>{flow.body}</p>
+        </>
+      )}
+      {flow?.state === "ACCEPTED" && (
+        <>
+          <h3>Conversation</h3>
+          {flow.reply ? (
+            <p>{flow.replyIntent && <strong>{flow.replyIntent} · </strong>}{flow.reply}</p>
+          ) : (
+            <>
+              <label className="field">
+                Reply received
+                <textarea
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                Reply intent
+                <select value={replyIntent} onChange={event => setReplyIntent(event.target.value)}>
+                  {["unclassified", "interested", "not interested", "question", "meeting request", "opt-out"].map(intent => <option key={intent}>{intent}</option>)}
+                </select>
+              </label>
+              <button
+                className="button button-primary"
+                disabled={busy || !reply}
+                onClick={() => run("reply", { reply, intent: replyIntent })}
+              >
+                Record reply
+              </button>
+            </>
+          )}
+          {flow.meetingAt ? (
+            <><p>Meeting recorded for {new Date(flow.meetingAt).toLocaleString()}</p><MeetingInvitation leadId={leadId} /></>
+          ) : (
+            <>
+              <label className="field">
+                Confirmed meeting in local time (no invite sent)
+                <input
+                  type="datetime-local"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </label>
+              <button
+                className="button button-primary"
+                disabled={busy || !time}
+                onClick={() =>
+                  run("meeting", { meetingAt: new Date(time).toISOString() })
+                }
+              >
+                Record confirmed meeting
+              </button>
+            </>
+          )}
+        </>
+      )}
+      <div role="status">{busy ? "Working..." : note}</div>
+    </section>
+  );
 }

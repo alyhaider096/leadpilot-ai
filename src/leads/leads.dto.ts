@@ -1,6 +1,6 @@
 import { EvidenceConfidence, LeadStatus } from '@prisma/client';
 import {
-  IsEnum,
+  IsEnum, IsArray, ArrayMaxSize,
   IsOptional,
   IsString,
   IsUrl,
@@ -16,20 +16,23 @@ export class CreateLeadDto {
   companyName!: string;
 
   @IsOptional()
-  @IsUrl({ require_protocol: true })
+  @IsUrl({ require_protocol: true, protocols: ["http","https"] })
   website?: string;
 
   @IsOptional()
   @Matches(/^[a-z0-9.-]+\.[a-z]{2,}$/i)
   domain?: string;
 
-  @IsUrl({ require_protocol: true })
+  @IsUrl({ require_protocol: true, protocols: ["http","https"] })
   sourceUrl!: string;
 
   @IsString()
   @MinLength(10)
   @MaxLength(2000)
   observation!: string;
+
+  @IsOptional() @IsArray() @ArrayMaxSize(3)
+  excerpts?: unknown[];
 
   @IsEnum(EvidenceConfidence)
   confidence!: EvidenceConfidence;

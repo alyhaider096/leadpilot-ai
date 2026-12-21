@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CheckCircle2, CircleDot, Clock3, Search } from "lucide-react";
+import { SalesAnalytics, type SalesAnalyticsData } from "@/components/sales-analytics";
 import { BACKEND_URL, requireSession, sessionToken } from "@/lib/session";
 
-type Overview = { counts: { total: number; discovered: number; qualified: number; approved: number; rejected: number; contacted: number }; recent: { id: string; companyName: string; status: string; discoveredAt: string; sourceUrl: string }[] };
+type Overview = { analytics?: SalesAnalyticsData; counts: { total: number; discovered: number; qualified: number; approved: number; rejected: number; contacted: number }; recent: { id: string; companyName: string; status: string; discoveredAt: string; sourceUrl: string }[] };
 
 export default async function OverviewPage() {
   const account = await requireSession();
@@ -23,6 +24,7 @@ export default async function OverviewPage() {
       <div><span>APPROVED</span><strong>{counts?.approved ?? "—"}</strong><small>Accepted for next steps</small><CheckCircle2 size={19} /></div>
       <div><span>CONTACTED</span><strong>{counts?.contacted ?? "—"}</strong><small>Recorded contact stage</small><CircleDot size={19} /></div>
     </section>
+    {overview?.analytics && <SalesAnalytics data={overview.analytics} counts={overview.counts} />}
     <section className="crm-overview-grid"><div className="panel crm-queue"><div className="crm-panel-head"><div><span className="eyebrow">RECENT RESEARCH</span><h2>Company queue</h2></div><Link href="/leads" className="text-link">All leads <ArrowRight size={15} /></Link></div>
       {overview && overview.recent.length === 0 ? <div className="empty-state"><strong>Your pipeline begins with one company.</strong><p>Save its website and a fact you observed. LeadPilot will keep the source beside your decision.</p><Link href="/leads" className="text-link">Add a sourced lead <ArrowRight size={15} /></Link></div> : <div>{overview?.recent.map((lead) => <div className="crm-company" key={lead.id}><div><strong>{lead.companyName}</strong><span>{new Date(lead.discoveredAt).toLocaleDateString()} · {lead.status.toLowerCase()}</span></div><a href={lead.sourceUrl} target="_blank" rel="noreferrer" aria-label={`Source for ${lead.companyName}`}><ArrowUpRight size={17} /></a></div>)}</div>}
     </div><aside className="panel crm-next"><span className="eyebrow">YOUR NEXT STEP</span><h2>Build a pipeline with context.</h2><p>Add a real company, keep its source evidence, and review whether it fits your business. Automated discovery and outreach will build on this CRM.</p><Link href="/settings" className="text-link">Refine your target profile <ArrowRight size={16} /></Link></aside></section>

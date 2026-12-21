@@ -2,11 +2,15 @@
 
 ## Current implementation
 
-LeadPilot has an authenticated Gmail OAuth start route, a one-time state check in the callback, encrypted refresh-token storage in PostgreSQL, connection status, and a disconnect action in Settings. The owner must configure a Google OAuth client and authorize the mailbox. The app does **not** send, read, or synchronize email yet. A separate outreach draft endpoint requires an approved lead and a saved business profile; it returns a preview with no recipient and no send action.
+LeadPilot has authenticated Gmail and Zoho Mail OAuth start routes, provider-specific one-time state checks, encrypted refresh-token storage in PostgreSQL, connection status, and a disconnect action in Settings. One provider can be connected per workspace. The app does **not** send, read, or synchronize email yet. A separate outreach draft endpoint requires an approved lead and a saved business profile; it returns a preview with no recipient and no send action.
 
 Local Qwen3 4B may choose only a bounded discussion focus for the draft. The message body comes from a fixed template and saved business text. When Ollama is offline, the draft uses a deterministic focus. The owner must verify every claim and the exact recipient before a future send. No model fine-tuning is required to reach this stage; reviewed corrections can later form an evaluation set.
 
 ## Connection setup needed from the owner
+
+For Zoho Mail, create a **Server-based Application** in Zoho API Console. Set the homepage to `https://www.agenryxlab.com/` for the Agenryx pilot and the local redirect URI to `http://127.0.0.1:3100/api/mailbox/zoho/callback`. Put `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, and that exact `ZOHO_REDIRECT_URI` in the backend `.env`. Configure `MAILBOX_ENCRYPTION_KEY` as described below, start the backend and frontend, sign in to LeadPilot, and choose **Connect Zoho Mail** in Settings. The requested scopes are `ZohoMail.accounts.READ`, `ZohoMail.messages.READ`, and `ZohoMail.messages.CREATE`. The current adapter targets Zoho's US `.com` data center. Other data centers need provider-specific endpoints before connecting. The callback verifies the mailbox address and account ID; it does not read messages or send mail. [Zoho OAuth guide](https://www.zoho.com/mail/help/api/using-oauth-2.html) and [account response](https://www.zoho.com/mail/help/api/get-all-users-accounts.html).
+
+For Gmail:
 
 1. In Google Cloud, create a project and OAuth consent screen, enable Gmail API, and create a **Web application** OAuth client. Add `http://127.0.0.1:3100/api/mailbox/google/callback` as the local redirect URI, or the deployed API callback for production.
 2. Put the client ID and secret in the backend `.env` as `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET`. Set `GMAIL_REDIRECT_URI` to the same registered callback. Never place these values in `frontend/.env.local` or browser code.

@@ -24,6 +24,7 @@ const navItems = [
   { label: "Leads", href: "/leads", icon: Search },
   { label: "Discover", href: "/discovery", icon: Compass },
   { label: "Pipeline", href: "/pipeline", icon: Columns3 },
+  { label: "Draft review", href: "/drafts", icon: Activity },
   { label: "AI Team", href: "/agents", icon: Bot },
   { label: "Deliverability", href: "/deliverability", icon: Activity },
   { label: "Settings", href: "/settings", icon: Settings2 },

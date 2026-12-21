@@ -1,5 +1,7 @@
 # LeadPilot AI
 
+Read the current [Product Requirements Document](docs/PRD.md) for the intended CRM, seven-agent workflow, provider choices, and a clear implemented-versus-planned checklist.
+
 > Status: early full stack build. The specifications in `.kiro/` describe planned work; the feature list below is the product plan, not a list of completed features.
 
 ## Project description
@@ -16,7 +18,7 @@ The project uses a React-based Next.js frontend, a NestJS backend, and PostgreSQ
 
 **Foundation:** Business signup and login create a private organization. Users can save a business profile and manually researched leads with source evidence, then approve or reject them. Next.js stores the 12-hour JWT in an HTTP-only cookie; NestJS checks membership before returning customer data. The public landing, dark CRM overview, pipeline, and source-evidence detail are available. See [foundation setup](docs/foundation.md) and the [delivery checklist](docs/milestones.md).
 
-**Current pilot:** The Discovery screen searches bounded OpenStreetMap listings in four cities and lets a person save selected companies for review. It does not find email addresses or infer buying intent. Approved leads can produce an email draft preview using a saved business profile; local Qwen chooses only a bounded focus and the fallback works without it. Gmail OAuth start, callback, encrypted server-side token storage, status, and disconnect routes are in place, but sending and inbox sync are not. See the [Agenryx pilot brief](docs/agenryx-pilot-brief.md) and [email operations](docs/email-operations.md). The first-user profile preset must be reviewed and saved explicitly.
+**Current pilot:** The Discovery screen searches bounded OpenStreetMap listings in four cities and lets a person save selected companies for review. With a server-side Tavily API key, it can also preview up to three cited pages on a candidate's own website. It does not find email addresses or infer buying intent. Approved leads can produce an email draft preview using a saved business profile; local Qwen chooses only a bounded focus and the fallback works without it. Saved leads support three topic searches, fit scoring, a reviewed draft, and one individually approved Zoho send. Inbox sync, automated suppression and calendar invitations remain planned. Record replies and externally confirmed meetings manually. For optional cloud editing configure OPENAI_API_KEY and OPENAI_MODEL in the backend environment. See the [Agenryx pilot brief](docs/agenryx-pilot-brief.md) and [email operations](docs/email-operations.md). The first-user profile preset must be reviewed and saved explicitly.
 
 - `GET /` returns service information.
 - `GET /health` returns process health, without checking external services.
@@ -64,7 +66,7 @@ npm install
 
 Set `DATABASE_URL` and a random `JWT_SECRET` of at least 32 characters in the root `.env`, then run `npm run prisma:deploy`. Accounts and saved leads require PostgreSQL. To run optional local qualification explanations, start Ollama with `qwen3:4b-instruct` installed.
 
-To connect Gmail, follow [email operations](docs/email-operations.md). A Google OAuth client ID and secret, the exact backend callback URI, and a server-only `MAILBOX_ENCRYPTION_KEY` are required. A connected mailbox cannot send until the remaining approval, suppression, and worker modules are implemented.
+To connect Zoho Mail or Gmail, follow [email operations](docs/email-operations.md). The selected provider's OAuth client ID and secret, exact backend callback URI, and a server-only `MAILBOX_ENCRYPTION_KEY` are required. A connected mailbox cannot send until the remaining approval, suppression, and worker modules are implemented.
 
 ## Running the Application
 
@@ -150,3 +152,7 @@ See the [module map](docs/architecture.md), [agent parameters](docs/agents.md), 
 ## License
 
 UNLICENSED
+
+## Final project report
+
+[Download the final project report](docs/LeadPilot-AI-Final-Report.pdf) or read the [editable report](docs/FINAL-REPORT.md).

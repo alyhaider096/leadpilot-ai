@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { KeyRound, Server, ShieldCheck } from "lucide-react";
 import { PageHeading } from "@/components/ui";
 import { apiJson } from "@/lib/client-api";
+import { ProviderStatus } from "./provider-status";
 import { agenryxPreset } from "@/lib/agenryx-preset";
 import { MailboxSettings } from "@/components/mailbox-settings";
 
@@ -253,7 +254,7 @@ export function BusinessSettings({
         </section>
         <section className="workspace-aside">
           <MailboxSettings />
-          <div className="panel setting-card">
+          <div className="panel setting-card model-setting-card">
             <div className="setting-icon">
               <Server size={24} />
             </div>
@@ -265,17 +266,11 @@ export function BusinessSettings({
             </p>
             <span className="setting-state">Configured in backend</span>
           </div>
-          <div className="panel setting-card">
+          <div className="panel setting-card provider-setting-card">
             <div className="setting-icon">
               <KeyRound size={24} />
             </div>
-            <span className="eyebrow">PLANNED</span>
-            <h2>Cloud model key</h2>
-            <p>
-              OpenAI and Claude connections will be added in a later module with
-              server-side encrypted key storage.
-            </p>
-            <span className="setting-state">Not connected</span>
+            <ProviderStatus/>
           </div>
         </section>
       </div>

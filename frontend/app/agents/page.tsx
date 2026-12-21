@@ -27,6 +27,7 @@ function AgentCard({ profile }: { profile: AgentProfile }) {
         <span>{profile.status === "active" ? "MODEL" : "STARTING MODEL"}</span>
         <strong>{profile.model?.name ?? "Rules only"}</strong>
       </div>
+      {profile.id === "research" && <Link className="agent-demo-link" href="/discovery">Find companies</Link>}
       {profile.id === "qualification" && <Link className="agent-demo-link" href="/agents/qualification">Try qualification</Link>}
       <details className="agent-details">
         <summary>Logic, output and access</summary>
@@ -73,7 +74,7 @@ export default async function AgentsPage() {
           not processing work yet.
         </span>
       </div>
-      {connected && <div className="info-strip model-strip"><Cpu size={19} /><span>Local Ollama: {localModel?.chat.installed ? `${localModel.chat.model} ready` : "chat model unavailable"}. Embeddings: {localModel?.embedding.installed ? `${localModel.embedding.model} installed` : "unavailable"}.</span></div>}
+      {connected && <div className="info-strip model-strip"><Cpu size={19} /><span>Local Ollama: {localModel?.chat.installed ? `${localModel.chat.model} ready` : "chat model unavailable"} .</span></div>}
       {connected && <section className="agent-flow-panel" aria-label="Seven core agent roles"><div className="agent-flow-head"><span className="eyebrow">LEAD TO MEETING</span><h2>Seven roles, one visible handoff.</h2><p>The status of each role reflects the actual backend. Planned roles do not run automatically yet.</p></div><div className="agent-flow-steps">{core.map((profile, index) => <div className="agent-flow-step" key={profile.id}><span>{String(index + 1).padStart(2, "0")}</span><strong>{label(profile.id)}</strong><small>{profile.status}</small></div>)}</div></section>}
       {!connected ? (
         <div className="empty-panel">

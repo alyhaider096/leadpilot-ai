@@ -46,6 +46,8 @@ model Membership {
 }
 
 model Organization {
+  suppressions SuppressedRecipient[]
+  providerKeys ProviderKey[]
   id              String           @id @default(cuid())
   name            String
   createdAt       DateTime         @default(now())
@@ -63,6 +65,7 @@ model MailboxConnection {
   organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   provider               String @default("gmail")
   email                  String
+  accountId              String?
   refreshTokenCiphertext String
   scopes                 String[]
   connectedAt            DateTime @default(now())
@@ -71,6 +74,7 @@ model MailboxConnection {
 
 model MailboxOAuthState {
   hash           String @id
+  provider       String @default("gmail")
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         String
@@ -99,6 +103,7 @@ model BusinessProfile {
 }
 
 model Lead {
+  meetingInvite MeetingInvite?
   id             String       @id @default(cuid())
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -112,6 +117,7 @@ model Lead {
   discoveredAt   DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   evidence       LeadEvidence[]
+  flow LeadFlow?
 
   @@unique([organizationId, domain])
   @@index([organizationId, status])
@@ -127,4 +133,49 @@ model LeadEvidence {
   checkedAt   DateTime           @default(now())
 
   @@index([leadId])
+}
+
+model LeadFlow {
+  leadId String @id
+  lead Lead @relation(fields:[leadId],references:[id],onDelete:Cascade)
+  recipient String?
+  subject String
+  body String
+  state String @default("DRAFT")
+  sender String?
+  acceptedAt DateTime?
+  meetingAt DateTime?
+  reply String?
+  replyIntent String?
+  updatedAt DateTime @updatedAt
+}
+
+model ProviderKey {
+  organizationId String
+  provider String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ciphertext String
+  model String?
+  @@id([organizationId, provider])
+}
+
+model SuppressedRecipient {
+  organizationId String
+  email String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@id([organizationId, email])
+}
+
+model MeetingInvite {
+  leadId String @id
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  meetingAt DateTime
+  recipient String
+  sender String
+  subject String
+  body String
+  state String @default("DRAFT")
+  acceptedAt DateTime?
+  updatedAt DateTime @updatedAt
 }

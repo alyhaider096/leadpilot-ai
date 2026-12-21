@@ -1,12 +1,14 @@
+import { z } from "zod";
+import { mapTavilyResults, publicDomain } from "../discovery/tavily.provider";
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
-import { LeadStatus, Prisma } from '@prisma/client';
-import { PrismaService } from '../database/prisma.service';
-import { CreateLeadDto, UpdateLeadDto } from './leads.dto';
+} from "@nestjs/common";
+import { LeadStatus, Prisma } from "@prisma/client";
+import { PrismaService } from "../database/prisma.service";
+import { CreateLeadDto, UpdateLeadDto } from "./leads.dto";
 
 @Injectable()
 export class LeadsService {
@@ -14,15 +16,15 @@ export class LeadsService {
 
   async list(organizationId: string, status?: string) {
     if (status && !Object.values(LeadStatus).includes(status as LeadStatus)) {
-      throw new BadRequestException('Unknown lead status.');
+      throw new BadRequestException("Unknown lead status.");
     }
     const leads = await this.prisma.lead.findMany({
       where: {
         organizationId,
         ...(status ? { status: status as LeadStatus } : {}),
       },
-      include: { evidence: true },
-      orderBy: { discoveredAt: 'desc' },
+      include: { evidence: true, flow: true },
+      orderBy: { discoveredAt: "desc" },
     });
     return { leads };
   }
@@ -30,9 +32,9 @@ export class LeadsService {
   async get(organizationId: string, id: string) {
     const lead = await this.prisma.lead.findFirst({
       where: { id, organizationId },
-      include: { evidence: true },
+      include: { evidence: true, flow: true },
     });
-    if (!lead) throw new NotFoundException('Lead not found.');
+    if (!lead) throw new NotFoundException("Lead not found.");
     return { lead };
   }
 
@@ -41,33 +43,62 @@ export class LeadsService {
     const observation = input.observation.trim();
     if (companyName.length < 2 || observation.length < 10) {
       throw new BadRequestException(
-        'Add a company name and a specific observation of at least 10 characters.',
+        "Add a company name and a specific observation of at least 10 characters.",
       );
     }
     const websiteDomain = input.website
-      ? new URL(input.website).hostname.toLowerCase().replace(/^www\./, '')
+      ? new URL(input.website).hostname.toLowerCase().replace(/^www\./, "")
       : null;
     const domain =
       (input.domain
         ?.trim()
         .toLowerCase()
-        .replace(/^www\./, '') ||
+        .replace(/^www\./, "") ||
         websiteDomain) ??
       null;
     if (websiteDomain && domain && websiteDomain !== domain) {
-      throw new BadRequestException('Website and domain do not match.');
+      throw new BadRequestException("Website and domain do not match.");
     }
+    const excerpts = z
+      .array(
+        z.object({
+          sourceUrl: z.string().max(2048),
+          observation: z.string().trim().min(1).max(700),
+        }),
+      )
+      .max(3)
+      .safeParse(input.excerpts ?? []);
+    if (!excerpts.success)
+      throw new BadRequestException("Invalid research excerpts.");
+    const extra =
+      excerpts.data.length && input.website
+        ? mapTavilyResults(
+            {
+              results: excerpts.data.map((e) => ({
+                url: e.sourceUrl,
+                content: e.observation,
+              })),
+            },
+            publicDomain(input.website),
+          ).map((e) => ({
+            url: e.sourceUrl,
+            observation: e.observation,
+            confidence: e.confidence,
+          }))
+        : [];
+    if (extra.length !== excerpts.data.length)
+      throw new BadRequestException("Check the company website and sources.");
     const duplicate = await this.prisma.lead.findFirst({
       where: {
         organizationId,
         OR: [
-          { companyName: { equals: companyName, mode: 'insensitive' } },
+          { companyName: { equals: companyName, mode: "insensitive" } },
           ...(domain ? [{ domain }] : []),
         ],
       },
     });
     if (duplicate)
-      throw new ConflictException('This company is already in your workspace.');
+      throw new ConflictException("This company is already in your workspace.");
     try {
       const lead = await this.prisma.lead.create({
         data: {
@@ -77,23 +108,26 @@ export class LeadsService {
           domain,
           sourceUrl: input.sourceUrl,
           evidence: {
-            create: {
-              url: input.sourceUrl,
-              observation,
-              confidence: input.confidence,
-            },
+            create: [
+              {
+                url: input.sourceUrl,
+                observation,
+                confidence: input.confidence,
+              },
+              ...extra,
+            ],
           },
         },
-        include: { evidence: true },
+        include: { evidence: true, flow: true },
       });
       return { lead };
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
+        error.code === "P2002"
       ) {
         throw new ConflictException(
-          'This company is already in your workspace.',
+          "This company is already in your workspace.",
         );
       }
       throw error;
@@ -101,16 +135,26 @@ export class LeadsService {
   }
 
   async update(organizationId: string, id: string, input: UpdateLeadDto) {
-    if (!['APPROVED', 'REJECTED', 'DISCOVERED'].includes(input.status)) {
+    if (!["APPROVED", "REJECTED", "DISCOVERED"].includes(input.status)) {
       throw new BadRequestException(
-        'Manual review can approve, reject, or return a lead to discovery.',
+        "Manual review can approve, reject, or return a lead to discovery.",
       );
     }
-    await this.get(organizationId, id);
+    const { lead: current } = await this.get(organizationId, id);
+    if (
+      current.status === "CONTACTED" ||
+      (current.flow && current.flow.state !== "DRAFT")
+    )
+      throw new ConflictException("Outreach is already in progress.");
     const lead = await this.prisma.lead.update({
-      where: { id },
+      where: {
+        id,
+        organizationId,
+        updatedAt: current.updatedAt,
+        OR: [{ flow: null }, { flow: { state: "DRAFT" } }],
+      },
       data: { status: input.status },
-      include: { evidence: true },
+      include: { evidence: true, flow: true },
     });
     return { lead };
   }

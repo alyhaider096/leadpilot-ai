@@ -1,0 +1,11 @@
+CREATE TABLE "MeetingInvite" (
+"leadId" TEXT PRIMARY KEY REFERENCES "Lead"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+"meetingAt" TIMESTAMP(3) NOT NULL,
+"recipient" TEXT NOT NULL,
+"sender" TEXT NOT NULL,
+"subject" TEXT NOT NULL,
+"body" TEXT NOT NULL,
+"state" TEXT NOT NULL DEFAULT 'DRAFT',
+"acceptedAt" TIMESTAMP(3),
+"updatedAt" TIMESTAMP(3) NOT NULL
+);

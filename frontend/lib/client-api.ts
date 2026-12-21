@@ -5,7 +5,7 @@ export async function apiJson<T>(
   const response = await fetch(path, { ...options, cache: "no-store" });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = data.error || data.message;
+    const message = data.message || data.error;
     throw new Error(
       Array.isArray(message)
         ? message.join(" ")

@@ -5,7 +5,7 @@ describe('Agent profiles', () => {
     expect(AGENT_PROFILES).toHaveLength(10);
     expect(new Set(AGENT_PROFILES.map((profile) => profile.id)).size).toBe(10);
     AGENT_PROFILES.forEach((profile) => expect(agentProfileSchema.safeParse(profile).success).toBe(true));
-    expect(AGENT_PROFILES.filter((profile) => profile.status === 'active').map((profile) => profile.id)).toEqual(['qualification', 'outreach', 'email_verification', 'bounce_detection']);
+    expect(AGENT_PROFILES.filter((profile) => profile.status === 'active').map((profile) => profile.id)).toEqual(['orchestrator', 'research', 'qualification', 'outreach', 'conversation', 'meeting', 'crm_intelligence', 'email_verification', 'bounce_detection', 'suppression']);
   });
 
   it('requires review for planned external communication agents', () => {
