@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsInt,
+  IsIn,
   IsOptional,
   IsString,
   IsUrl,
@@ -11,6 +12,15 @@ import {
 } from 'class-validator';
 
 export class ProfileDto {
+  @IsOptional() @IsIn(["ollama", "openai"])
+  draftProvider?: "ollama" | "openai";
+
+  @IsOptional() @IsString() @MaxLength(6000)
+  knowledgeNotes?: string | null;
+
+  @IsOptional() @IsUrl({ require_protocol: true, protocols: ["https"], disallow_auth: true }) @MaxLength(500)
+  bookingUrl?: string | null;
+
   @IsString()
   @MinLength(2)
   @MaxLength(120)

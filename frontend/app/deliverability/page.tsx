@@ -1,3 +1,4 @@
+import { IntegrationSummary } from "@/components/integration-summary";
 import { PageHeading } from "@/components/ui";
 import { EmailValidator } from "@/components/email-validator";
 import { BounceAnalyzer } from "@/components/bounce-analyzer";
@@ -14,6 +15,7 @@ export default function DeliverabilityPage() {
         title="Understand email delivery."
         description="Check an address before sending, then interpret a delivery notification if the provider reports a problem."
       />
+      <IntegrationSummary />
       <EmailValidator />
       <div className="section-header bounce-section-header">
         <div>

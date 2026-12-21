@@ -1015,7 +1015,7 @@ a {
   flex-direction: column;
 }
 .result-heading strong {
-  color: var(--ink);
+  color: #291c25;
   font-size: 0.9rem;
 }
 .result-heading span {
@@ -1037,17 +1037,17 @@ a {
   min-width: 140px;
 }
 .result-checks span {
-  font-size: 0.72rem;
-  color: var(--muted);
+  font-size: 0.78rem;
+  color: #51404d;
 }
 .result-checks strong {
-  font-size: 0.78rem;
-  color: var(--ink);
+  font-size: 0.84rem;
+  color: #291c25;
 }
 .validation-result p {
   font-size: 0.78rem;
   margin: 15px 0 0;
-  color: #8c616c;
+  color: #51404d;
 }
 .bounce-section-header {
   margin-top: 38px;
@@ -1074,41 +1074,34 @@ a {
   margin-top: 22px;
   padding: 17px 19px;
   border-radius: 10px;
-  background: #f7f3f4;
-  border: 1px solid #e4d7da;
+  background: var(--bounce-fill, #f4eff4);
+  border: 1px solid var(--bounce-border, #b597ad);
+  border-inline-start: 4px solid var(--bounce-accent, #563752);
+  color: #281e26;
+  overflow-wrap: anywhere;
 }
 .bounce-result strong {
-  font-size: 0.74rem;
-  letter-spacing: 0.08em;
+  color: var(--bounce-accent, #563752);
+  font-size: .85rem;
+  letter-spacing: .04em;
 }
 .bounce-result p {
-  color: var(--ink);
-  font-size: 0.86rem;
-  margin: 7px 0;
+  color: #281e26;
+  font-size: .93rem;
+  line-height: 1.55;
+  margin: 8px 0;
 }
 .bounce-result span {
-  color: var(--muted);
-  font-size: 0.79rem;
+  color: #4b3846;
+  display: block;
+  font-size: .875rem;
+  line-height: 1.55;
 }
-.bounce-hard {
-  background: #fcf2f4;
-  border-color: #f3cfd8;
-}
-.bounce-hard strong,
-.bounce-blocked strong {
-  color: #a4425b;
-}
-.bounce-soft {
-  background: #faedf0;
-  border-color: #ebbbc7;
-}
-.bounce-soft strong,
-.bounce-unknown strong {
-  color: #8e2b44;
-}
-.bounce-delivered strong {
-  color: var(--teal);
-}
+.bounce-hard { --bounce-fill: #fcebec; --bounce-border: #d29da5; --bounce-accent: #831d36; }
+.bounce-soft { --bounce-fill: #faedf0; --bounce-border: #ca9bab; --bounce-accent: #7e2445; }
+.bounce-blocked { --bounce-fill: #fff1e2; --bounce-border: #bf9b71; --bounce-accent: #6d3c13; }
+.bounce-delivered { --bounce-fill: #eaf5ef; --bounce-border: #81aa96; --bounce-accent: #185540; }
+.bounce-unknown { --bounce-fill: #f4eff8; --bounce-border: #af9ab9; --bounce-accent: #553064; }
 .validator-side {
   display: flex;
   flex-direction: column;

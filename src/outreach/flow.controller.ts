@@ -1,3 +1,7 @@
+import { legacyDiscoveryTarget } from "./legacy-discovery-target";
+import { GroundedDraftingService } from "./grounded-drafting.service";
+import { ZohoRepliesService } from "./zoho-replies.service";
+import { dispatchReviewed } from "./reviewed-delivery";
 import { runLeadReview } from "./lead-review.graph";
 import { ProviderKeysService } from "../discovery/provider-keys.service";
 import {
@@ -10,6 +14,7 @@ import {
   BadRequestException,
   ConflictException,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { z } from "zod";
@@ -20,6 +25,7 @@ import { DiscoveryService } from "../discovery/discovery.service";
 import { MailboxService } from "../mailbox/mailbox.service";
 import {
   QualificationAgent,
+  evaluateQualification,
   qualificationInputSchema,
 } from "../agents/qualification.agent";
 import { EmailVerificationAgent } from "../agents/email-verification.agent";
@@ -38,16 +44,23 @@ const mail = z.object({
 });
 const action = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("read") }),
+  z.object({ kind: z.literal("sync") }),
+  z.object({ kind: z.literal("review_saved") }),
+  z.object({ kind: z.literal("generate") }),
+  z.object({ kind: z.literal("verify_source"), evidenceId: line }),
+  z.object({ kind: z.literal("cancel_queue") }),
+  mail.extend({ kind: z.literal("queue"), sender: z.string().email(), approved: z.literal(true) }),
   z.object({ kind: z.literal("research") }),
   z.object({ kind: z.literal("contacts") }),
-  z.object({ kind: z.literal("review"), industry: line, geography: line }),
-  z.object({ kind: z.literal("score"), industry: line, geography: line }),
+  z.object({ kind: z.literal("review"), industry: line, geography: line, employeeCount: z.number().int().positive().optional() }),
+  z.object({ kind: z.literal("fit_audit"), industry: line, geography: line, employeeCount: z.number().int().positive().optional() }),
+  z.object({ kind: z.literal("score"), industry: line, geography: line, employeeCount: z.number().int().positive().optional() }),
   z.object({
     kind: z.literal("compose"),
     evidenceId: line,
     quote: line,
     solution: line,
-    cloud: z.boolean(),
+    cloud: z.boolean().optional(),
   }),
   mail.extend({ kind: z.literal("save") }),
   mail.extend({
@@ -74,13 +87,15 @@ export class FlowController {
     private verifier: EmailVerificationAgent,
     private writer: OutreachService,
     private keys: ProviderKeysService,
+    @Optional() private readonly drafts?: GroundedDraftingService,
+    @Optional() private readonly replies?: ZohoRepliesService,
   ) {}
   @Post(":id")
   async run(
     @Req() req: AuthRequest,
     @Param("id") id: string,
     @Body() raw: unknown,
-  ): Promise<{ notice?: string; subject?: string; body?: string; flow?: unknown; contacts?: { email: string; sourceUrl: string }[]; sender?: string | null; draftBy?: "ollama" | "openai" | "template" }> {
+  ): Promise<{ notice?: string; subject?: string; body?: string; flow?: unknown; contacts?: { email: string; sourceUrl: string }[]; sender?: string | null; pilotOn?: boolean; evaluation?: ReturnType<typeof evaluateQualification>; draftBy?: "ollama" | "openai" | "template" }> {
     const parsed = action.safeParse(raw);
     if (!parsed.success)
       throw new BadRequestException(
@@ -99,7 +114,32 @@ export class FlowController {
       return {
         flow,
         sender: connection?.provider === "zoho" ? connection.email : null,
+        pilotOn: Boolean(connection?.provider === "zoho" && connection.replyMode === "AUTOPILOT"),
       };
+    }
+    if (a.kind === "sync") {
+      if (flow?.state !== "ACCEPTED" || !flow.sentMailId || !this.replies) throw new BadRequestException("This conversation has no tracked Zoho send.");
+      const result = await this.replies.sync(organizationId, false, id);
+      return { notice: result.imported ? "New reply matched in Zoho." : "No new matching reply in Zoho yet." };
+    }
+    if (a.kind === "cancel_queue") {
+      const cancelled = await this.db.leadFlow.updateMany({ where: { leadId: id, state: "QUEUED", lead: { organizationId } }, data: { state: "DRAFT" } });
+      if (!cancelled.count) throw new ConflictException("This draft is no longer queued.");
+      return { notice: "Queue entry cancelled." };
+    }
+    if (a.kind === "review_saved") {
+      const target = lead.targetIndustry && lead.targetGeography ? { targetIndustry: lead.targetIndustry, targetGeography: lead.targetGeography } : legacyDiscoveryTarget(lead.evidence, lead.rationale);
+      if (!target) throw new BadRequestException("This older lead has no recorded discovery industry and location. Use the fit form for its first review.");
+      await this.db.lead.updateMany({ where: { id, organizationId, OR: [{ reviewState: null }, { reviewState: "FAILED" }] },
+        data: { ...target, reviewState: "PENDING" } });
+      return { notice: "Saved-source review queued or already available." };
+    }
+    if (a.kind === "verify_source") {
+      const updated = await this.db.leadEvidence.updateMany({ where: { id: a.evidenceId, leadId: id, lead: { organizationId } },
+        data: { confidence: "VERIFIED", checkedAt: new Date() } });
+      if (!updated.count) throw new NotFoundException("Lead source not found.");
+      await this.db.lead.updateMany({ where: { id, organizationId, reviewState: "DONE" }, data: { reviewState: "PENDING" } });
+      return { notice: "Source marked as checked." };
     }
     if (a.kind === "contacts") {
       if (!["QUALIFIED", "APPROVED"].includes(lead.status) || !lead.website || !lead.domain) {
@@ -124,7 +164,7 @@ export class FlowController {
           return output.notice ?? "";
         },
         qualify: async () => {
-          const output = await this.run(req, id, { kind: "score", industry: a.industry, geography: a.geography });
+          const output = await this.run(req, id, { kind: "score", industry: a.industry, geography: a.geography, employeeCount: a.employeeCount });
           return output.notice ?? "";
         },
       });
@@ -163,7 +203,7 @@ export class FlowController {
           " search credits used.",
       };
     }
-    if (a.kind === "score") {
+    if (a.kind === "score" || a.kind === "fit_audit") {
       const p = await this.db.businessProfile.findUnique({
         where: { organizationId },
       });
@@ -178,6 +218,7 @@ export class FlowController {
           companyName: lead.companyName.slice(0, 120),
           industry: a.industry,
           geography: a.geography,
+          employeeCount: a.employeeCount,
           evidence: lead.evidence
             .slice(0, 10)
             .map((e) => ({
@@ -189,12 +230,14 @@ export class FlowController {
       });
       if (!facts.success)
         throw new BadRequestException("Check profile targets and source URLs.");
+      if (a.kind === "fit_audit") return { evaluation: evaluateQualification(facts.data) };
       const r = await this.scorer.run(facts.data);
       const rationale = [
         a.industry,
         a.geography,
         r.decision,
-        r.explanation.summary,
+        ...r.breakdown.map(item => item.key + " " + item.earned + "/" + item.weight),
+        "Reviewed core evidence " + r.evidencePoints + "/10. Buying need unverified.",
         ...r.missingFacts.map((f) => "Missing " + f),
       ].join(" / ");
       const saved = await this.db.lead.updateMany({
@@ -243,6 +286,11 @@ export class FlowController {
     }
     if (lead.status !== "APPROVED" || (flow && flow.state !== "DRAFT"))
       throw new ConflictException("Only approved, unsent leads can proceed.");
+    if (a.kind === "generate" && this.drafts) {
+      const result = await this.drafts.first(organizationId, lead.companyName, lead.evidence.filter(item => item.confidence === "VERIFIED"));
+      return { subject: result.subject, body: result.body, draftBy: result.provider, notice: "Draft grounded in " + result.sourceUrl + ". Review before sending." };
+    }
+    if (a.kind === "generate") throw new ServiceUnavailableException("Drafting is unavailable.");
     if (a.kind === "compose") {
       const source = lead.evidence.find((e) => e.id === a.evidenceId);
       if (
@@ -265,8 +313,9 @@ export class FlowController {
         "\n\nWould it be useful to see how this could work for " + lead.companyName + "?\n\nBest,\n" +
         business.companyName;
       let draftBy: "ollama" | "openai" | "template" = "template";
-      if (a.cloud) {
-        const { model, apiKey: key } = await this.keys.resolve(organizationId, "openai");
+      const useOpenAi = business.draftProvider === "openai";
+      if (useOpenAi) {
+        const { model, apiKey: key } = await this.keys.resolve(organizationId, "openai", true);
         if (!model || !key)
           throw new BadRequestException("OpenAI is not configured.");
         try {
@@ -301,7 +350,7 @@ export class FlowController {
           );
         }
       }
-      if (!a.cloud) {
+      if (!useOpenAi) {
         const polished = await this.writer.polishLocal(body, a.quote, a.solution);
         if (polished) {
           body = polished;
@@ -327,50 +376,17 @@ export class FlowController {
       flow.body !== a.body
     )
       throw new ConflictException("Save the exact reviewed draft first.");
-    const { connection } = await this.mailbox.status(organizationId);
-    if (connection?.provider !== "zoho" || connection.email !== a.sender)
-      throw new BadRequestException("Check the connected sender.");
-    if (!(await this.verifier.run(a.recipient)).valid)
-      throw new BadRequestException("Recipient domain could not be validated.");
-    const email = a.recipient.trim().toLowerCase();
-    if (await this.db.suppressedRecipient.findUnique({ where: { organizationId_email: { organizationId, email } }, select: { email: true } })) {
-      throw new ConflictException("This recipient has opted out.");
+    if (a.kind === "queue") {
+      const { connection } = await this.mailbox.status(organizationId);
+      if (connection?.provider !== "zoho" || connection.email !== a.sender || connection.replyMode !== "AUTOPILOT") {
+        throw new ConflictException("Enable the pilot and confirm the connected Zoho address before queuing.");
+      }
+      const queued = await this.db.leadFlow.updateMany({ where: { leadId: id, state: "DRAFT", updatedAt: flow.updatedAt,
+        lead: { organizationId, status: "APPROVED", organization: { mailboxConnection: { is: { replyMode: "AUTOPILOT", email: a.sender } } } } },
+        data: { state: "QUEUED", sender: a.sender } });
+      if (!queued.count) throw new ConflictException("The draft changed or the pilot was turned off.");
+      return { notice: "Exact approved email queued for the next pilot run." };
     }
-    const claim = await this.db.leadFlow.updateMany({
-      where: {
-        leadId: id,
-        state: "DRAFT",
-        updatedAt: flow.updatedAt,
-        lead: { organizationId, status: "APPROVED" },
-      },
-      data: { state: "SENDING", sender: a.sender },
-    });
-    if (!claim.count)
-      throw new ConflictException("Draft changed or already submitted.");
-    try {
-      await this.mailbox.sendZoho(
-        organizationId,
-        a.sender,
-        a.recipient,
-        a.subject,
-        a.body,
-      );
-    } catch {
-      await this.db.leadFlow.update({
-        where: { leadId: id },
-        data: { state: "UNKNOWN" },
-      });
-      throw new ServiceUnavailableException(
-        "Check Zoho Sent. Acceptance is unknown and retry is locked.",
-      );
-    }
-    await this.db.lead.update({
-      where: { id, organizationId },
-      data: {
-        status: "CONTACTED",
-        flow: { update: { state: "ACCEPTED", acceptedAt: new Date() } },
-      },
-    });
-    return { notice: "Zoho accepted this email. Delivery is unconfirmed." };
+    return dispatchReviewed({ db: this.db, mailbox: this.mailbox, verifier: this.verifier }, organizationId, id, flow, a.sender);
   }
 }

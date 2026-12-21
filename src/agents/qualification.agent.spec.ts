@@ -1,4 +1,4 @@
-import { QualificationAgent, QualificationInput } from './qualification.agent';
+import { evaluateQualification, QualificationAgent, QualificationInput } from './qualification.agent';
 import { LocalModelService } from './local-model.service';
 
 const sample: QualificationInput = {
@@ -17,7 +17,7 @@ const sample: QualificationInput = {
     decisionMakerTitle: 'Founder & CEO',
     evidence: [{
       sourceUrl: 'https://example.com/about',
-      observation: 'The company describes accounting services.',
+      observation: 'The company offers accounting services in United Kingdom, has 25 employees, and the Founder & CEO is Alex.',
       confidence: 'VERIFIED',
     }],
   },
@@ -48,7 +48,7 @@ describe('QualificationAgent', () => {
       ...sample,
       candidate: { ...sample.candidate, geography: 'Canada' },
     });
-    expect(result.score).toBe(75);
+    expect(result.score).toBe(65);
     expect(result.decision).toBe('review');
     expect(result.signals.geography).toBe(false);
   });
@@ -62,9 +62,20 @@ describe('QualificationAgent', () => {
         evidence: [{ ...sample.candidate.evidence[0], confidence: 'HYPOTHESIS' }],
       },
     });
-    expect(result.score).toBe(90);
+    expect(result.score).toBe(0);
+    expect(result.inputMatch).toBe(100);
+    expect(result.evidenceCoverage).toEqual({ verified: 0, total: 1 });
     expect(result.decision).toBe('review');
     expect(result.model.used).toBe(false);
     expect(result.missingFacts).toContain('verified evidence');
+    expect(result.breakdown.every(item => item.earned === 0)).toBe(true);
   });
+});
+
+it("does not lend unrelated reviewed evidence to industry and geography", () => {
+  const result = evaluateQualification({ ...sample, candidate: { ...sample.candidate, employeeCount: undefined,
+    decisionMakerTitle: undefined, evidence: [{ sourceUrl: "https://example.com/team", observation: "The business sponsors a community event.", confidence: "VERIFIED" }] } });
+  expect(result.score).toBe(0);
+  expect(result.decision).toBe("review");
+  expect(result.breakdown.every(item => item.earned === 0)).toBe(true);
 });

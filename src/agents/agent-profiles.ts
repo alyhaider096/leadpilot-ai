@@ -74,11 +74,11 @@ export const AGENT_PROFILES = z.array(agentProfileSchema).parse([
     requiresApproval: true, allowedTools: ['retrieve_business_knowledge', 'create_email_draft'],
   },
   {
-    id: 'conversation', purpose: 'Record replies and flag direct opt-outs. Inbox sync is pending.', status: 'active',
-    inputs: ['Manually recorded reply', 'Reviewer-selected intent'],
-    logic: 'Record the reply intent and flag explicit opt-out wording for suppression.',
+    id: 'conversation', purpose: 'Match Zoho replies, flag opt-outs and prepare responses', status: 'active',
+    inputs: ['Matched Zoho reply', 'Workspace reply settings'],
+    logic: 'Match the reply to a sent message, suppress opt-outs and draft locally for review. Autopilot can acknowledge clear interest once.',
     output: 'Saved reply and intent, plus a suppression entry for an opt-out.',
-    dataAccess: ['Saved lead and manually entered reply'], model: null, maxSteps: 2,
+    dataAccess: ['Saved lead and matched Zoho replies'], model: model(0.1, 300), maxSteps: 2,
     requiresApproval: true, allowedTools: ['record_reply', 'classify_explicit_opt_out'],
   },
   {

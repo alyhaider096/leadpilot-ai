@@ -60,6 +60,8 @@ model Organization {
 }
 
 model MailboxConnection {
+  replyMode String @default("OFF")
+  replyModeSince DateTime?
   id                     String @id @default(cuid())
   organizationId         String @unique
   organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -86,6 +88,9 @@ model MailboxOAuthState {
 }
 
 model BusinessProfile {
+  draftProvider String @default("ollama")
+  knowledgeNotes String?
+  bookingUrl String?
   id                  String       @id @default(cuid())
   organizationId      String       @unique
   organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -103,6 +108,11 @@ model BusinessProfile {
 }
 
 model Lead {
+  targetIndustry String?
+  targetGeography String?
+  reviewState String?
+  reviewSummary Json?
+  @@index([reviewState])
   meetingInvite MeetingInvite?
   id             String       @id @default(cuid())
   organizationId String
@@ -136,6 +146,9 @@ model LeadEvidence {
 }
 
 model LeadFlow {
+  sentMailId String?
+  autoReplyClaimedAt DateTime?
+  incomingReplies LeadReply[]
   leadId String @id
   lead Lead @relation(fields:[leadId],references:[id],onDelete:Cascade)
   recipient String?
@@ -178,4 +191,19 @@ model MeetingInvite {
   state String @default("DRAFT")
   acceptedAt DateTime?
   updatedAt DateTime @updatedAt
+}
+
+model LeadReply {
+  leadId String
+  flow LeadFlow @relation(fields: [leadId], references: [leadId], onDelete: Cascade)
+  messageId String
+  accountId String
+  sender String
+  subject String
+  receivedAt DateTime
+  body String
+  intent String
+  draft String?
+  state String @default("RECEIVED")
+  @@id([leadId, messageId])
 }

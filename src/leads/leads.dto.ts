@@ -10,6 +10,12 @@ import {
 } from 'class-validator';
 
 export class CreateLeadDto {
+  @IsOptional() @IsString() @MaxLength(120)
+  targetIndustry?: string;
+
+  @IsOptional() @IsString() @MaxLength(120)
+  targetGeography?: string;
+
   @IsString()
   @MinLength(2)
   @MaxLength(180)

@@ -51,7 +51,7 @@ export function EmailValidator() {
           <MailCheck size={25} />
         </div>
         <h2>Validate an email</h2>
-        <p>Enter one address to run the available verification workflow.</p>
+        <p>Check the address format and its domain’s mail records.</p>
         <form onSubmit={handleSubmit} className="validator-form">
           <label htmlFor="email">Email address</label>
           <div className="input-with-icon">
@@ -100,8 +100,8 @@ export function EmailValidator() {
               <div>
                 <strong>
                   {result.valid
-                    ? "Domain accepts email"
-                    : "Address could not be validated"}
+                    ? "Address format and domain MX passed"
+                    : "Address or domain check incomplete"}
                 </strong>
                 <span>{result.email}</span>
               </div>
@@ -122,7 +122,7 @@ export function EmailValidator() {
                 </strong>
               </div>
             </div>
-            {result.reason && <p>{result.reason}</p>}
+            <p>Mailbox existence and message delivery are unverified.</p>
           </div>
         )}
       </section>

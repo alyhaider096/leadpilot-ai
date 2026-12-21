@@ -34,10 +34,13 @@ export class ApolloController {
     if (!lead.domain || !['QUALIFIED', 'APPROVED', 'CONTACTED'].includes(lead.status)) {
       throw new BadRequestException('Qualify or approve a company with a website first.');
     }
-    const profile = await this.prisma.businessProfile.findUnique({ where: { organizationId }, select: { decisionMakerTitles: true } });
+    const profile = await this.prisma.businessProfile.findUnique({ where: { organizationId }, select: { decisionMakerTitles: true, employeeMin: true, employeeMax: true } });
     const titles = [...new Set(profile?.decisionMakerTitles.map(title => title.trim()).filter(Boolean) ?? [])].slice(0, 4);
     if (!titles.length) throw new BadRequestException('Add target buyer roles in Settings first.');
-    const cacheKey = JSON.stringify([organizationId, createHash('sha256').update(apiKey).digest('hex'), lead.domain, ...titles]);
+    const size = profile?.employeeMin != null && profile.employeeMax != null
+      ? profile.employeeMin + ',' + profile.employeeMax
+      : null;
+    const cacheKey = JSON.stringify([organizationId, createHash('sha256').update(apiKey).digest('hex'), lead.domain, size, ...titles]);
     const cached = this.recent.get(cacheKey);
     if (cached && cached.expires > Date.now()) return { matches: cached.matches, cached: true };
     if (this.running.has(organizationId) || Date.now() - (this.recentRequests.get(organizationId) ?? 0) < 15000) throw new HttpException('Wait 15 seconds before another lookup.', 429);
@@ -48,6 +51,7 @@ export class ApolloController {
       const url = new URL('https://api.apollo.io/api/v1/mixed_people/api_search');
       url.searchParams.append('q_organization_domains_list[]', lead.domain);
       for (const title of titles) url.searchParams.append('person_titles[]', title);
+      if (size) url.searchParams.append('organization_num_employees_ranges[]', size);
       url.searchParams.set('page', '1');
       url.searchParams.set('per_page', '5');
       const response = await fetch(url, {

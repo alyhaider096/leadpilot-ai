@@ -54,7 +54,10 @@
 }
 .discovery-form-title h2, .discovery-waiting h2 { font-size: 1.08rem; margin: 0 0 3px; }
 .discovery-form-title p, .discovery-waiting p { font-size: .875rem; }
-.discovery-source { width: min(100%, 245px); }
+.discovery-form-head { align-items: start; }
+.discovery-source { flex: 0 1 260px; inline-size: min(100%, 260px); }
+.discovery-source small { color: var(--muted); font-size: .8rem; font-weight: 400; line-height: 1.4; }
+.discovery-source select { color-scheme: dark; }
 .discovery-inputs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
@@ -116,7 +119,7 @@
 .discovery-page :is(a, button, summary, input, select):focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
 @media (max-width: 640px) {
   .discovery-heading, .discovery-form-head, .discovery-form-foot { align-items: stretch; flex-direction: column; }
-  .discovery-source { width: 100%; }
+  .discovery-source { flex: none; inline-size: 100%; }
   .discovery-form-head { gap: 16px; }
   .discovery-form-foot .button { width: 100%; }
   .discovery-inputs { margin-block: 16px; }
@@ -125,3 +128,7 @@
 .discovery-offers { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 18px; }
 .discovery-offers > span { color: var(--muted); font-size: .82rem; margin-right: 5px; }
 .discovery-offers .button { min-height: 32px; padding: 5px 9px; border: 1px solid #624553; border-radius: 8px; color: var(--ink); font-size: .78rem; }
+
+.discovery-brief { margin: 0 0 18px; }
+.discovery-brief textarea { resize: vertical; }
+.discovery-brief small { color: var(--muted); font-weight: 400; }

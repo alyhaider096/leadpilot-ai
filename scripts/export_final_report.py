@@ -1,10 +1,10 @@
-"""Render the editable final project report as a four-section PDF."""
+"""Render the editable final project report as a paginated PDF."""
 from pathlib import Path
 
 import mistune
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
-from reportlab.platypus import PageBreak, SimpleDocTemplate, Spacer
+from reportlab.platypus import PageBreak, SimpleDocTemplate, Spacer, TableStyle
 
 from export_prd_pdf import decorate, list_flow, paragraph, table_flow
 
@@ -32,7 +32,9 @@ def main():
         elif kind == "list":
             story.append(list_flow(block))
         elif kind == "table":
-            story.extend([Spacer(1, 2 * mm), table_flow(block), Spacer(1, 4 * mm)])
+            table = table_flow(block)
+            table.setStyle(TableStyle([("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+            story.extend([Spacer(1, 2 * mm), table, Spacer(1, 4 * mm)])
 
     doc = SimpleDocTemplate(str(OUTPUT), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm,
                             topMargin=20 * mm, bottomMargin=24 * mm,

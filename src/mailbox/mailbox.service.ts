@@ -61,25 +61,43 @@ export class MailboxService {
     return Buffer.concat([decipher.update(Buffer.from(dataText, 'base64url')), decipher.final()]).toString('utf8');
   }
 
-  async sendZoho(org:string, sender:string, recipient:string, subject:string, text:string) {
-    const account=await this.prisma.mailboxConnection.findUnique({where:{organizationId:org}});
-    if(account?.provider!=='zoho'||!account.accountId||account.email!==sender) throw new BadRequestException('Reconnect the reviewed Zoho mailbox.');
-    const config=this.zohoConfig();
-    const body=new URLSearchParams({grant_type:'refresh_token',refresh_token:this.decrypt(account.refreshTokenCiphertext),client_id:config.clientId,client_secret:config.clientSecret});
-    const token=await fetch('https://accounts.zoho.com/oauth/v2/token',{method:'POST',body,signal:AbortSignal.timeout(10000)});
-    const auth=await token.json() as {access_token?:string};
-    if(!token.ok||!auth.access_token) throw new Error('Authorization failed');
-    const response=await fetch('https://mail.zoho.com/api/accounts/'+encodeURIComponent(account.accountId)+'/messages',{
-      method:'POST',headers:{Authorization:'Zoho-oauthtoken '+auth.access_token,'Content-Type':'application/json'},
-      body:JSON.stringify({fromAddress:sender,toAddress:recipient,subject,content:text,mailFormat:'plaintext'}),
-      signal:AbortSignal.timeout(15000)
+  async zohoSession(organizationId: string) {
+    const account = await this.prisma.mailboxConnection.findUnique({ where: { organizationId } });
+    if (account?.provider !== 'zoho' || !account.accountId) throw new BadRequestException('Connect Zoho Mail first.');
+    const config = this.zohoConfig();
+    const body = new URLSearchParams({
+      grant_type: 'refresh_token', refresh_token: this.decrypt(account.refreshTokenCiphertext),
+      client_id: config.clientId, client_secret: config.clientSecret,
     });
-    const result=await response.json() as {status?:{code:number}};
-    if(!response.ok||result.status?.code!==200) throw new Error('Acceptance unconfirmed');
+    const token = await fetch('https://accounts.zoho.com/oauth/v2/token', { method: 'POST', body, signal: AbortSignal.timeout(10000) });
+    const auth = await token.json() as { access_token?: string };
+    if (!token.ok || !auth.access_token) throw new ServiceUnavailableException('Zoho authorization failed. Reconnect the mailbox.');
+    const base = 'https://mail.zoho.com/api/accounts/' + encodeURIComponent(account.accountId);
+    const request = async <T>(path: string, content?: Record<string, string>) => {
+      const response = await fetch(base + path, {
+        method: content ? 'POST' : 'GET',
+        headers: { Authorization: 'Zoho-oauthtoken ' + auth.access_token, 'Content-Type': 'application/json' },
+        body: content ? JSON.stringify(content) : undefined,
+        signal: AbortSignal.timeout(15000),
+      });
+      const result = await response.json() as { status?: { code: number }; data?: T };
+      if (!response.ok || result.status?.code !== 200) throw new ServiceUnavailableException('Zoho could not confirm this mailbox request.');
+      return result.data;
+    };
+    return { accountId: account.accountId, email: account.email, request };
+  }
+
+  async sendZoho(organizationId: string, sender: string, recipient: string, subject: string, text: string) {
+    const session = await this.zohoSession(organizationId);
+    if (session.email !== sender) throw new BadRequestException('Reconnect the reviewed Zoho mailbox.');
+    const data = await session.request<{ mailId?: string }>('/messages', {
+      fromAddress: sender, toAddress: recipient, subject, content: text, mailFormat: 'plaintext',
+    });
+    return typeof data?.mailId === 'string' && /^<[^<>\s]+>$/.test(data.mailId) ? data.mailId : null;
   }
 
   async status(organizationId: string) {
-    const connection = await this.prisma.mailboxConnection.findUnique({ where: { organizationId }, select: { email: true, provider: true, connectedAt: true, scopes: true } });
+    const connection = await this.prisma.mailboxConnection.findUnique({ where: { organizationId }, select: { email: true, provider: true, connectedAt: true, scopes: true, replyMode: true } });
     const keyReady = /^[a-f0-9]{64}$/i.test(process.env.MAILBOX_ENCRYPTION_KEY || '');
     const providers = {
       gmail: Boolean(keyReady && process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REDIRECT_URI),
@@ -184,7 +202,7 @@ export class MailboxService {
     await this.prisma.mailboxConnection.upsert({
       where: { organizationId: pending.organizationId },
       create: { organizationId: pending.organizationId, provider: 'zoho', email, accountId, refreshTokenCiphertext: this.encrypt(refreshToken), scopes: zohoScopes },
-      update: { provider: 'zoho', email, accountId, refreshTokenCiphertext: this.encrypt(refreshToken), scopes: zohoScopes, connectedAt: new Date() },
+      update: { provider: 'zoho', email, accountId, refreshTokenCiphertext: this.encrypt(refreshToken), scopes: zohoScopes, connectedAt: new Date(), replyMode: "OFF", replyModeSince: null },
     });
   }
 

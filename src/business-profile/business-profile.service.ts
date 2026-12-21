@@ -27,6 +27,10 @@ export class BusinessProfileService {
         'Minimum employees cannot exceed maximum employees.',
       );
     }
+    if (input.draftProvider === "openai") {
+      const key = await this.prisma.providerKey.findUnique({ where: { organizationId_provider: { organizationId, provider: "openai" } }, select: { model: true } });
+      if (!key?.model) throw new BadRequestException("Add your workspace OpenAI key and model before selecting OpenAI.");
+    }
     const companyName = input.companyName.trim();
     const data = {
       companyName,
@@ -38,6 +42,9 @@ export class BusinessProfileService {
       employeeMax: input.employeeMax ?? null,
       decisionMakerTitles: cleanList(input.decisionMakerTitles),
       exclusionNotes: input.exclusionNotes?.trim() || null,
+      ...(input.draftProvider ? { draftProvider: input.draftProvider } : {}),
+      ...(input.knowledgeNotes !== undefined ? { knowledgeNotes: input.knowledgeNotes?.trim() || null } : {}),
+      ...(input.bookingUrl !== undefined ? { bookingUrl: input.bookingUrl?.trim() || null } : {}),
     };
     if (data.companyName.length < 2 || data.description.length < 10)
       throw new BadRequestException(

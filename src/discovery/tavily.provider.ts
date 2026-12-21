@@ -1,7 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { DiscoveryResearchDto, TavilyDiscoveryDto } from './discovery.dto';
 import { publicDomain } from './public-domain';
-import { discoveryCandidates } from './tavily-candidates';
+import { discoveryCandidates, isHealthcareBuyer } from './tavily-candidates';
 
 type TavilyResult = { title?: string; url?: string; content?: string; score?: number };
 type TavilyResponse = { results?: TavilyResult[]; usage?: { credits?: number } };
@@ -26,13 +26,22 @@ export class TavilyProvider {
   async findCompanies(input: TavilyDiscoveryDto, apiKey = process.env.TAVILY_API_KEY) {
     if (!apiKey) throw new ServiceUnavailableException('Add a Tavily API key in server settings.');
     const { industry, city, region, country } = input;
+    const healthcare = isHealthcareBuyer(industry);
+    const place = [city, region, country].join(', ');
+    const buyerType = /^(healthcare|health care)$/i.test(industry.trim()) ? 'independent private GP practices and medical clinics' : industry;
+    const brief = input.brief?.trim().replace(/\s+/g, ' ').split(/\b(?:we offer|we provide|we sell|we build|our service|our offer)\b/i)[0].trim();
+    // Provider-side search starts with the buyer, even when the brief describes our offer.
+    const specialties = ["implants", "physiotherapy", "dermatology", "paediatrics", "pediatrics", "cosmetic dentistry", "private GP"].filter(term => brief?.toLowerCase().includes(term.toLowerCase())).slice(0, 2);
+    const query = healthcare
+      ? buyerType + ' in ' + place + ' treating patients appointment contact address official practice website' + (specialties.length ? ' ' + specialties.join(' ') : '')
+      : industry + ' in ' + place + ' official company websites' + (brief ? '. Prospect criteria: ' + brief : '');
     try {
       const response = await fetch('https://api.tavily.com/search', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          query: industry + ' in ' + city + ', ' + region + ', ' + country + ' official company websites',
-          search_depth: 'basic', max_results: 12, include_usage: true,
+          query,
+          search_depth: 'basic', max_results: 12, include_usage: true, auto_parameters: false,
         }),
         signal: AbortSignal.timeout(15000),
       });
@@ -46,7 +55,7 @@ export class TavilyProvider {
         candidates,
         credits: payload.usage?.credits ?? null,
         searchedAt: new Date().toISOString(),
-        note: 'Open the source to confirm the business and location before saving. Buyer and contact details require separate evidence.',
+        note: healthcare ? 'Patient-facing providers only. Review the cited location and appointment process. A missing booking link in the excerpt does not establish a gap.' : 'Open the source to confirm the business and location before saving. Buyer and contact details require separate evidence.',
       };
     } catch {
       throw new ServiceUnavailableException('Tavily could not finish this search. Try again shortly or add a sourced lead manually.');

@@ -18,6 +18,9 @@ type Profile = {
   employeeMax: number | null;
   decisionMakerTitles: string[];
   exclusionNotes: string | null;
+  draftProvider: "ollama" | "openai";
+  knowledgeNotes: string | null;
+  bookingUrl: string | null;
 };
 type Form = {
   companyName: string;
@@ -29,6 +32,9 @@ type Form = {
   employeeMax: string;
   titles: string;
   exclusionNotes: string;
+  draftProvider: "ollama" | "openai";
+  knowledgeNotes: string;
+  bookingUrl: string;
 };
 const empty: Form = {
   companyName: "",
@@ -40,6 +46,9 @@ const empty: Form = {
   employeeMax: "",
   titles: "",
   exclusionNotes: "",
+  draftProvider: "ollama",
+  knowledgeNotes: "",
+  bookingUrl: "",
 };
 const lines = (value: string) =>
   value
@@ -73,6 +82,9 @@ export function BusinessSettings({
             employeeMax: profile.employeeMax?.toString() ?? "",
             titles: profile.decisionMakerTitles.join(", "),
             exclusionNotes: profile.exclusionNotes ?? "",
+            draftProvider: profile.draftProvider ?? "ollama",
+            knowledgeNotes: profile.knowledgeNotes ?? "",
+            bookingUrl: profile.bookingUrl ?? "",
           });
         else setForm({ ...empty, companyName: businessName });
       })
@@ -103,6 +115,9 @@ export function BusinessSettings({
           employeeMax: form.employeeMax ? Number(form.employeeMax) : null,
           decisionMakerTitles: lines(form.titles),
           exclusionNotes: form.exclusionNotes || null,
+          draftProvider: form.draftProvider,
+          knowledgeNotes: form.knowledgeNotes || null,
+          bookingUrl: form.bookingUrl.trim() || null,
         }),
       });
       setNotice("Business profile saved.");
@@ -149,7 +164,7 @@ export function BusinessSettings({
             <p className="empty-note">Loading profile…</p>
           ) : (
             <form className="stack-form" onSubmit={save}>
-              {businessName.toLowerCase().includes("agenryx") && <div className="preset-panel"><strong>Agenryx Lab website brief</strong><p>Load a sourced starting profile based on the public site. Review every field before saving.</p><button type="button" className="button" onClick={() => setForm({ ...agenryxPreset })}>Use Agenryx website brief</button><a href="https://www.agenryxlab.com/" target="_blank" rel="noreferrer">Open source website</a></div>}
+              {businessName.toLowerCase().includes("agenryx") && <div className="preset-panel"><strong>Agenryx Lab website brief</strong><p>Load a sourced starting profile based on the public site. Review every field before saving.</p><button type="button" className="button" onClick={() => setForm(current => ({ ...current, ...agenryxPreset }))}>Use Agenryx website brief</button><a href="https://www.agenryxlab.com/" target="_blank" rel="noreferrer">Open source website</a></div>}
               <label className="field">
                 Business name
                 <input
@@ -231,6 +246,20 @@ export function BusinessSettings({
                     setForm({ ...form, exclusionNotes: event.target.value })
                   }
                 />
+              </label>
+              <h3>Drafting and business knowledge</h3>
+              <label className="field">Drafting model
+                <select value={form.draftProvider} onChange={event => setForm({ ...form, draftProvider: event.target.value as Form["draftProvider"] })}>
+                  <option value="ollama">Local Ollama</option>
+                  <option value="openai">OpenAI · workspace key</option>
+                </select>
+              </label>
+              <p className="form-hint">This applies to manual and pilot drafts. With OpenAI selected, the drafting request sends relevant thread excerpts and saved business facts to OpenAI.</p>
+              <label className="field">Approved facts for outreach
+                <textarea rows={6} maxLength={6000} value={form.knowledgeNotes} onChange={event => setForm({ ...form, knowledgeNotes: event.target.value })} placeholder="One shareable service detail per line, such as: Our appointment websites can show appointment types and request forms." />
+              </label>
+              <label className="field">Booking page URL (optional)
+                <input type="url" value={form.bookingUrl} onChange={event => setForm({ ...form, bookingUrl: event.target.value })} placeholder="https://your-booking-page.example/" />
               </label>
               <p className="form-hint">
                 Separate locations, industries, and roles with commas. Missing

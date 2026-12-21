@@ -59,9 +59,9 @@ export class ProviderKeysService {
     return this.status(organizationId);
   }
 
-  async resolve(organizationId: string, provider: ProviderName) {
+  async resolve(organizationId: string, provider: ProviderName, workspaceOnly = false) {
     const row = await this.prisma.providerKey.findUnique({ where: { organizationId_provider: { organizationId, provider } } });
-    if (!row) return this.server(organizationId, provider);
+    if (!row) return workspaceOnly ? { apiKey: undefined, model: null } : this.server(organizationId, provider);
     try {
       const [iv, tag, sealed] = row.ciphertext.split('.').map(value => Buffer.from(value, 'base64url'));
       const decipher = createDecipheriv('aes-256-gcm', this.key(organizationId), iv);

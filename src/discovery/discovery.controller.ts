@@ -2,7 +2,7 @@ import { ProviderKeysService } from './provider-keys.service';
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import { AuthRequest } from '../auth/auth.types';
-import { DiscoveryResearchDto, DiscoverySearchDto, TavilyDiscoveryDto } from './discovery.dto';
+import { DiscoveryResearchDto, DiscoverySearchDto, LocalDiscoveryDto, TavilyDiscoveryDto } from './discovery.dto';
 import { DiscoveryService } from './discovery.service';
 
 @Controller('api/discovery')
@@ -14,6 +14,10 @@ export class DiscoveryController {
   @Post('search')
   search(@Req() request: AuthRequest, @Body() input: DiscoverySearchDto) {
     return this.discovery.search(request.auth.organizationId, input);
+  }
+  @Post('local')
+  searchLocal(@Req() request: AuthRequest, @Body() input: LocalDiscoveryDto) {
+    return this.discovery.searchLocal(request.auth.organizationId, input);
   }
   @Post('tavily')
   findCompanies(@Req() request: AuthRequest, @Body() input: TavilyDiscoveryDto) {

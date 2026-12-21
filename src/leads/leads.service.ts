@@ -38,7 +38,20 @@ export class LeadsService {
     return { lead };
   }
 
-  async create(organizationId: string, input: CreateLeadDto) {
+  async findExisting(organizationId: string, companyName: string, sourceUrl: string, domain?: string | null) {
+    return this.prisma.lead.findFirst({
+      where: { organizationId, OR: [
+        ...(sourceUrl.startsWith("https://www.openstreetmap.org/") ? [{ sourceUrl }] : []),
+        { companyName: { equals: companyName, mode: "insensitive" } },
+        ...(domain ? [{ domain }] : []),
+      ] },
+      select: { id: true },
+    });
+  }
+
+  async create(organizationId: string, input: CreateLeadDto, sourceMatch?: { score: number; rationale: string }) {
+    const targetIndustry = input.targetIndustry?.trim();
+    const targetGeography = input.targetGeography?.trim();
     const companyName = input.companyName.trim();
     const observation = input.observation.trim();
     if (companyName.length < 2 || observation.length < 10) {
@@ -88,15 +101,7 @@ export class LeadsService {
         : [];
     if (extra.length !== excerpts.data.length)
       throw new BadRequestException("Check the company website and sources.");
-    const duplicate = await this.prisma.lead.findFirst({
-      where: {
-        organizationId,
-        OR: [
-          { companyName: { equals: companyName, mode: "insensitive" } },
-          ...(domain ? [{ domain }] : []),
-        ],
-      },
-    });
+    const duplicate = await this.findExisting(organizationId, companyName, input.sourceUrl, domain);
     if (duplicate)
       throw new ConflictException("This company is already in your workspace.");
     try {
@@ -104,9 +109,11 @@ export class LeadsService {
         data: {
           organizationId,
           companyName,
+          ...(targetIndustry && targetGeography ? { targetIndustry, targetGeography, reviewState: "PENDING" } : {}),
           website: input.website || null,
           domain,
           sourceUrl: input.sourceUrl,
+          ...(sourceMatch ? { fitScore: sourceMatch.score, rationale: sourceMatch.rationale } : {}),
           evidence: {
             create: [
               {

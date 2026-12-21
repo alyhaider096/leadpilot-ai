@@ -1,112 +1,128 @@
 # LeadPilot AI
 
-**Final Project Report**
+**Full Stack Web Development Course Project**
 
-**Prepared by Ali Haider**
+**Ali Haider**
 
 **Roll number 242753**
 
 ## Introduction
 
-LeadPilot AI is a full stack CRM for business development. A business defines who it wants to reach and what it offers. LeadPilot finds relevant companies, preserves public source evidence, scores their fit, and helps write an outreach email for review. The CRM keeps research, messages, replies and meetings with the company record.
+LeadPilot AI helps business owners and agencies build a sales pipeline from public company research. A business enters what it sells, the markets it serves, and the kind of customer it wants. LeadPilot finds relevant companies, saves evidence about their operations, and helps turn that research into a personalized email. The owner can review the leads, prepare outreach, and see the progress of each company in one workspace.
 
-The pilot workspace is Agenryx Lab. A typical search targets dental clinics in Manchester. A published referral form may suggest a callback workflow. A dental marketing agency’s case study may suggest a reporting partnership. The sales team reviews those opportunities, checks the evidence, and chooses what to offer.
+This is useful for businesses that sell services where the first conversation depends on understanding the customer. An automation agency can research how a clinic collects appointments, how a cleaning company handles quote requests, or how a marketing agency reports bookings to its clients. The team can use that detail to propose a specific service and keep the supporting evidence with the lead.
 
-## Project objectives
+## An example from Agenryx Lab
 
-- Find companies through a controlled search by industry, city, region, and country.
-- Explain lead fit from saved criteria and public source evidence.
-- Draft company-specific messages with a local language model and keep sending under user approval.
-- Record outreach, replies and meeting invitations in one workspace.
-- Report real pipeline counts and known lead countries from PostgreSQL.
+Agenryx Lab offers AI automation, web development, and custom software. In the project demonstration, the team selected dental practices in Manchester, United Kingdom. A published implant referral process gave the team a concrete reason to discuss a callback queue with a dental practice. A dental marketing agency’s campaign research supported a separate proposal for campaign reporting. Each company had its own saved sources, qualification result, and outreach draft.
 
-## Contents
+## What a business can do with it
 
-| Page | Section |
+- Define a target profile and search for companies in a chosen market.
+- Research a company’s services, history, and public workflows before drafting.
+- Review fit, evidence, contact information, and the proposed offer in the CRM.
+- Review outreach and meeting invitations, record replies, and track activity from the dashboard.
+
+## Report guide
+
+| Page | Topic |
 | --- | --- |
-| 2 | Technology stack, agent workflow, and Redis usage |
-| 3 | PostgreSQL schema and pgAdmin |
-| 4 | Test results and completion status |
+| 2 | Technology stack and design choices |
+| 3 | Modules 1–5 and their working flow |
+| 4 | Modules 6–9 and their working flow |
+| 5 | PostgreSQL, pgAdmin, and verification |
 
 ---
 
-# Architecture and technology stack
+# Technology stack
 
-| Layer | Technology | Role in LeadPilot |
+| Layer | Technology | Why it was chosen |
 | --- | --- | --- |
-| Web UI | Next.js App Router, React, TypeScript, CSS | Login, workspace, Discovery, lead review, drafts, agents, Settings, and analytics |
-| Backend | NestJS, TypeScript, Zod and class-validator | Authenticated API, validation, CRM rules, provider adapters, and approved sends |
-| Storage | PostgreSQL 18.3 and Prisma | Workspace data, evidence, encrypted provider credentials, outreach, and migration history |
-| Authentication | Argon2id, JWT, HTTP-only cookie | Password hashing, signed-in sessions, and organization-level access |
-| Agents | LangGraph.js and Ollama Qwen3 4B Instruct | Research-to-qualification coordination, email syntax and MX graph, and local writing |
-| Data providers | Tavily, OpenStreetMap, optional Apollo | Web and map discovery, cited research, and on-demand decision-maker search |
-| Mail and meetings | Zoho OAuth, user-provided Google Meet link | Review and send an individual message or a meeting confirmation |
-| Analytics | PostgreSQL counts and SVG world geometry | Country, pipeline, drafts, accepted sends, recorded replies, and recorded meetings |
+| Frontend | Next.js App Router, React, TypeScript | Next.js provides page routing and server-side session handling. React supports interactive search, review, and settings forms. TypeScript defines the shape of data passed between pages and APIs. |
+| Interface | CSS, Lucide icons, SVG world map | CSS gives the CRM a consistent responsive layout. Icons clarify actions and charts show the actual distribution of saved leads. |
+| Backend | Node.js and NestJS | NestJS organizes discovery, authentication, lead management, and email into modules. Controllers handle requests and services apply business rules and call providers. |
+| Validation | Zod and class-validator | These tools check submitted fields and model responses before they enter the workflow. They help return useful errors for missing or invalid data. |
+| Database | PostgreSQL and Prisma | PostgreSQL relates leads, users, evidence, and outreach records. Prisma supplies typed database queries and repeatable schema migrations. |
+| Access and credentials | JWT, HTTP-only cookies, Argon2id, authenticated encryption | The cookie carries the sign-in session. Backend guards check workspace membership. Argon2id protects stored password hashes, and encryption protects saved provider keys and mailbox tokens. |
+| Workflow | LangGraph.js | A graph makes the order of research and qualification explicit. A second graph checks email syntax before running a mail-domain lookup. |
+| Local AI | Ollama with Qwen3 4B Instruct | Local inference supports qualification explanations and draft writing. The scoring rules keep the numerical result consistent and explainable. |
+| Search sources | Tavily and OpenStreetMap | Tavily returns public web results and cited company research. OpenStreetMap supplies location-based business listings for supported markets. |
+| Email integration | Zoho Mail OAuth | The business connects its own mailbox and can review the exact sender, recipient, and text before dispatch. |
 
-## How the parts work together
+## Request and data flow
 
-1. Next.js forwards an authenticated request to NestJS. The API checks workspace membership before looking up CRM data.
-2. Tavily finds companies and gathers public evidence. A LangGraph action adds research before scoring a selected lead. Rules calculate the score and Qwen can explain it.
-3. After approval, the outreach flow uses a selected evidence quote and the proposed offer to write a draft. Qwen runs locally, with a template fallback. OpenAI is optional. This flow does not use an embedding model.
-4. The email check graph validates syntax and domain mail records. A human reviews the saved recipient and message before Zoho dispatch. An opt-out prevents future sends to that recipient in the workspace.
-
-## Redis and background jobs
-
-**Redis is not used at runtime.** The repository lists BullMQ and ioredis as dependencies. The application has no active Redis client, job queue, or background worker. Provider requests run on demand with bounds and timeouts. PostgreSQL stores durable records. A queue is future work for large searches, campaigns, and mailbox synchronization.
+A user submits a form in the Next.js interface. The backend validates the fields and checks the user’s workspace before applying the requested action. A service calls a provider when needed, Prisma saves the result, and the interface displays the resulting CRM state. PostgreSQL supplies the dashboard totals directly from saved records.
 
 ---
 
-# PostgreSQL and pgAdmin
+# Nine project modules
 
-The pilot runs PostgreSQL **18.3** on **localhost:5432**. The database is **leadpilot_ai**, the application role is **leadpilot_app**, and Prisma uses the **public** schema. The local database reported **eight applied migrations** during verification.
+## 1. Account and workspace access
 
-**pgAdmin 4** is a graphical tool for inspecting PostgreSQL. Connect to the local server, then expand **Databases → leadpilot_ai → Schemas → public → Tables**. Select a table to inspect its columns or view rows. Use the Query Tool to list tables and check counts. The app connects through Prisma. pgAdmin does not need to be open for LeadPilot to run.
+Signup creates a user and a private organization. Login verifies the password and starts a session. Membership links the user to their workspace. The backend uses that membership to scope the leads, business profile, mailbox, and provider settings for each request.
 
-| Table | What it stores |
-| --- | --- |
-| User | Account email and Argon2id password hash |
-| Organization | Business workspace |
-| Membership | User access and organization role |
-| BusinessProfile | Offer, markets, industries, buyer roles, and exclusions |
-| Lead | Company, domain, review status, fit score, and rationale |
-| LeadEvidence | Cited observations with confidence and checked time |
-| LeadFlow | Draft message, send state, reply, and recorded meeting time |
-| MailboxConnection | Connected provider and encrypted OAuth refresh token |
-| MailboxOAuthState | Expiring state for mailbox authorization |
-| ProviderKey | Encrypted workspace credentials for Tavily, OpenAI, or Apollo |
-| SuppressedRecipient | Workspace opt-outs checked before a send |
-| MeetingInvite | Reviewed invitation text and provider acceptance state |
-| _prisma_migrations | Prisma’s migration history |
+## 2. Business profile and integration settings
 
-## Database relationships
+A business saves its offer, website, target industries and regions, buyer roles, and optional employee range. Find Leads can use the saved target profile to fill search criteria. Qualification uses that workspace’s criteria. The Settings screen lets the owner manage provider keys and mailbox connections. Saved integration status is available after sign-in.
 
-Users join workspaces through Membership. A workspace owns its business profile, leads, mailbox connection, keys, and suppression records. A lead has many evidence rows and may have a LeadFlow and a MeetingInvite. The NestJS API uses workspace membership to scope database access.
+## 3. Lead discovery
 
-For a fresh local setup, configure the ignored backend environment, then run **npm run prisma:generate** and **npm run prisma:deploy**. Database credentials and provider keys are supplied separately.
+The user selects a country and types or chooses a city and business type. A short description can add details such as independent clinics with published referral forms. Tavily returns candidate websites and excerpts. Where supported, the combined search can also use local map listings. The user checks the company and location before saving it. LeadPilot detects duplicates and preserves the source link.
+
+## 4. Company research and public contact search
+
+Tavily searches a company’s own site for services, history, and past projects. LeadPilot stores each observation with its source and confidence. A separate lookup can surface a published address on the company’s domain for the user to verify. For the Manchester example, the referral page provides evidence for a specific conversation about which callbacks the reception team handles.
+
+## 5. Qualification and agent coordination
+
+The research and qualification agents pass work through LangGraph. The first step saves the source evidence. The next step scores the candidate against the workspace’s target industry, geography, and available company facts. Rules compute the fit score and Qwen can explain the reasoning and missing information. The reviewer uses that evidence to approve, reject, or return the lead for review.
 
 ---
 
-# Verification and completion status
+# Outreach, meetings, and analytics
 
-| Check | Observed result |
+## 6. Personalized outreach and draft review
+
+On an approved lead, the user selects a source excerpt and describes the service they want to propose. Local Qwen can turn that information into an editable draft. The draft queue lists saved messages with their subjects and recipients. The user opens the company record to review the full text beside the research that informed it.
+
+## 7. Zoho mail, reply records, and deliverability
+
+The workspace connects a Zoho mailbox with OAuth. Before sending outreach, LeadPilot checks the saved recipient and asks the user to approve the message. The email verification graph checks the address format and the recipient domain’s mail records. After provider acceptance, the CRM can move the lead to Contacted. The user can record a reply and its intent. An explicit opt-out creates a suppression entry checked before later sends. A separate analyzer classifies submitted bounce notices.
+
+## 8. Meeting invitation
+
+The user records an agreed meeting time, supplies a Google Meet guest link, and chooses the time zone shown in the email. LeadPilot creates an invitation preview with the exact sender, recipient, subject, time, and link. After approval, the Zoho adapter handles the send. LeadPilot stores the invitation state on the related company record.
+
+## 9. CRM pipeline and business analytics
+
+The CRM links a company to its evidence, score, draft, reply, and meeting details. The pipeline shows which companies need review, have been approved, or have been contacted. The dashboard uses a world map and colored stage charts to show country totals, pipeline counts, saved drafts, Zoho acceptance, replies, and recorded meetings. A team can see which markets are producing leads and which companies are ready for the next action.
+
+## A complete demonstration
+
+Save a business profile, run a Manchester company search, and open a cited result. Save the company, run research and qualification, approve it, and draft an email from one checked fact. Open the draft queue and confirm that the CRM and dashboard reflect the saved activity. For the meeting demonstration, record an agreed time and prepare a reviewed Meet invitation.
+
+---
+
+# Database and verification
+
+The local PostgreSQL database is **leadpilot_ai**. Prisma connects with the **leadpilot_app** role. In pgAdmin 4, expand **Databases → leadpilot_ai → Schemas → public → Tables** to inspect the records and relationships. The Query Tool can report table counts or verify a saved record.
+
+| Table | Purpose |
 | --- | --- |
-| Backend and frontend | Backend build succeeded. Frontend type checking passed. |
-| Automated tests | 37 tests passed, including discovery filtering, mail approval, bounce classification and meeting invitation safeguards. |
-| Signed-in routes | Overview, Find Leads, Leads, Pipeline, Draft review, AI Team, qualification, Settings and Deliverability returned HTTP 200. |
-| Live company search | One Manchester search returned two candidates for one Tavily credit. The test saved a candidate and its source. |
-| Research to draft | LangGraph saved nine new excerpts, scored the test lead, and produced a draft with local Ollama. |
-| Analytics | The saved lead appeared in country totals and its draft was visible in the pipeline and queue. |
-| Meeting invitation | A supplied Google Meet URL and agreed time appeared in a saved invitation. Send, rejection and retry behavior were tested with a simulated mailbox. |
+| User, Organization, Membership | Accounts, business workspaces, and access roles |
+| BusinessProfile | Offers, target markets, industries, roles, and company size preferences |
+| Lead, LeadEvidence | Prospect records, source URLs, observations, and fit decisions |
+| LeadFlow | Draft email, sending state, reply, and confirmed meeting time |
+| MailboxConnection, MailboxOAuthState | Mailbox account information, protected tokens, and OAuth state |
+| ProviderKey | Encrypted credentials saved for a workspace |
+| SuppressedRecipient | Addresses that opted out |
+| MeetingInvite | Reviewed invitation text and dispatch state |
+| _prisma_migrations | History of schema changes applied to the database |
 
-## Release boundaries
+## Verified results
 
-- The Agenryx Zoho mailbox is connected. This test sent no real messages. Provider acceptance is recorded separately from delivery.
-- The app can email an approved Google Meet link for an agreed time. It does not create Google Meet rooms, check calendar availability, or issue a calendar event.
-- Replies can be recorded manually with opt-out handling. Automatic inbox sync and scheduled follow-ups are pending.
-- Apollo People Search is implemented on demand, but the previously supplied key returned HTTP 403. Paid enrichment was not called.
-- A campaign runner and campaign URL are not implemented. The smoke test confirmed that the campaign route returns HTTP 404. Outreach currently uses the individual draft queue.
-- LangGraph coordinates the research and scoring flow and runs email verification. The full sales lifecycle is not yet one automated graph.
-
-## Running the project locally
-
-Start PostgreSQL and Ollama. Start the NestJS API on port 3100 and the Next.js development server on port 3101. Open the workspace, sign in, and use Find Leads, Pipeline, Draft review and Overview to demonstrate the workflow.
+- **Application checks.** The backend build and frontend type check passed. All 37 backend tests passed.
+- **Database checks.** The signed-in test saved and reloaded a business profile, sourced lead, qualification result, draft, reply, suppression entry, and meeting invitation.
+- **Live provider checks.** A Tavily search returned two Manchester companies for one credit in the pilot test. The research run added nine excerpts, and Ollama produced the outreach draft.
+- **Mailbox checks.** The Zoho connection was verified in PostgreSQL. Automated tests used a simulated mailbox to verify invitation approval, suppression, duplicate dispatch handling, and uncertain send results.
+- **Dashboard checks.** The signed-in test verified that the lead appeared in the country totals and its saved draft appeared in the review queue.

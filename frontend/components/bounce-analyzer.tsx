@@ -111,7 +111,7 @@ export function BounceAnalyzer() {
       {result && <div className={`bounce-result bounce-${result.classification}`} role="status">
         <strong>{result.classification.toUpperCase()}</strong>
         <p>{result.reason}</p>
-        <span>{actionLabels[result.nextAction]}</span>
+        <span><b>Next step</b> · {actionLabels[result.nextAction]}</span>
       </div>}
     </section>
   );

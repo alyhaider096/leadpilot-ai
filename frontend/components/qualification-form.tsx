@@ -25,6 +25,10 @@ type QualificationResult = {
   decision: "shortlist" | "review" | "reject";
   signals: Record<string, boolean | null>;
   missingFacts: string[];
+  inputMatch: number;
+  breakdown: { key: string; weight: number; earned: number; sources: string[] }[];
+  evidencePoints: number;
+  evidenceCoverage: { verified: number; total: number };
   explanation: { summary: string; fitReasons: string[]; risks: string[] };
   model: { provider: string; name: string; used: boolean };
   sources: { sourceUrl: string; confidence: string }[];
@@ -133,13 +137,17 @@ export function QualificationForm() {
 
       <aside className="qualify-results">
         {result ? <div className="panel result-panel" aria-live="polite">
-          <span className="eyebrow">QUALIFICATION RESULT</span>
+          <span className="eyebrow">REVIEW PRIORITY</span>
           <div className="score-line"><strong>{result.score}<small>/100</small></strong><span className={`decision-pill decision-${result.decision}`}>{result.decision}</span></div>
           <h2>{result.companyName}</h2>
+          <p className="result-note">Entered criteria match · {result.inputMatch}%<br />Reviewed sources · {result.evidenceCoverage.verified} of {result.evidenceCoverage.total}</p>
+          {result.evidenceCoverage.verified === 0 && <p className="result-note">Only reviewed source evidence earns points. Buying need is assessed separately.</p>}
           <p>{result.explanation.summary}</p>
           <div className="result-divider" />
-          <h3>Matched criteria</h3>
-          <div className="signal-list">{Object.entries(result.signals).map(([name, value]) => <div key={name}><span>{name.replace(/([A-Z])/g, " $1")}</span><strong>{value === null ? "Not provided" : value ? "Match" : "No match"}</strong></div>)}</div>
+          <h3>Evidence and points</h3>
+          <ul>{result.breakdown.map(item => <li key={item.key}>{item.key} · {item.earned}/{item.weight} {item.sources.map((source, index) => <a key={source} href={source} target="_blank" rel="noreferrer">Source {index + 1} </a>)}</li>)}<li>Verified industry and location · {result.evidencePoints}/10</li></ul>
+          <h3>Entered criteria</h3>
+          <div className="signal-list">{Object.entries(result.signals).map(([name, value]) => <div key={name}><span>{name.replace(/([A-Z])/g, " $1")}</span><strong>{name === "verifiedEvidence" ? (value ? "Source reviewed" : "No source reviewed") : value === null ? "Not provided" : value ? "Match" : "No match"}</strong></div>)}</div>
           {result.missingFacts.length > 0 && <p className="result-note">Needs more evidence: {result.missingFacts.join(", ")}.</p>}
           {result.explanation.risks.length > 0 && <p className="result-note">Model notes: {result.explanation.risks.join("; ")}</p>}
           <div className="result-divider" />

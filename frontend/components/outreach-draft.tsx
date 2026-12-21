@@ -11,18 +11,22 @@ type Evidence = {
   confidence: string;
 };
 type Email = { subject: string; body: string; recipient: string };
-type Flow = Email & { state: string; reply?: string; replyIntent?: string; meetingAt?: string };
-type Snapshot = { flow: Flow | null; sender: string | null };
+type Flow = Omit<Email, "recipient"> & { recipient: string | null; state: string; sentMailId?: string | null; reply?: string; replyIntent?: string; meetingAt?: string };
+type Snapshot = { flow: Flow | null; sender: string | null; pilotOn: boolean };
 const blank = { subject: "", body: "", recipient: "" };
 
 export function OutreachDraft({
   leadId,
   status,
   evidence,
+  targetIndustry,
+  targetGeography,
 }: {
   leadId: string;
   status: string;
   evidence: Evidence[];
+  targetIndustry?: string | null;
+  targetGeography?: string | null;
 }) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState<Snapshot>();
@@ -33,16 +37,16 @@ export function OutreachDraft({
   const [source, choose] = useState("");
   const [quote, setQuote] = useState("");
   const [solution, setSolution] = useState("");
-  const [cloud, useCloud] = useState(false);
-  const [industry, setIndustry] = useState("");
-  const [geography, setGeography] = useState("");
+  const [industry, setIndustry] = useState(targetIndustry ?? "");
+  const [geography, setGeography] = useState(targetGeography ?? "");
+  const [employeeCount, setEmployeeCount] = useState("");
   const [reply, setReply] = useState("");
   const [replyIntent, setReplyIntent] = useState("unclassified");
   const [time, setTime] = useState("");
   const [confirm, setConfirm] = useState(false);
   const selected = evidence.find((e) => e.id === source);
   const path = "/api/flow/" + leadId;
-  const { flow, sender } = snapshot ?? {};
+  const { flow, sender, pilotOn } = snapshot ?? {};
   const saved =
     flow?.state === "DRAFT" &&
     flow.recipient === email.recipient &&
@@ -56,12 +60,17 @@ export function OutreachDraft({
     setSnapshot(data);
     if (data.flow) {
       const { subject, body, recipient } = data.flow;
-      setEmail({ subject, body, recipient });
+      setEmail({ subject, body, recipient: recipient ?? "" });
     }
   }
   useEffect(() => {
     void read().catch(() => notify("Unable to load saved outreach."));
   }, [path]);
+  useEffect(() => {
+    if (flow?.state !== "ACCEPTED") return;
+    const timer = window.setInterval(() => { void read().catch(() => undefined); }, 15000);
+    return () => window.clearInterval(timer);
+  }, [path, flow?.state]);
   async function run(kind: string, fields: object = {}) {
     setBusy(true);
     notify("");
@@ -73,7 +82,7 @@ export function OutreachDraft({
         subject: string;
       }>(path, { method: "POST", body: JSON.stringify({ kind, ...fields }) });
       if (kind === "contacts") setContacts(result.contacts ?? []);
-      else if (kind === "compose")
+      else if (kind === "compose" || kind === "generate")
         setEmail({ ...email, subject: result.subject, body: result.body });
       else {
         if (kind !== "research") await read();
@@ -98,14 +107,14 @@ export function OutreachDraft({
         unknown. The date in the timeline is when we checked. Verify dates and
         claims on the original page.
       </p>
-      <button
+      {!(targetIndustry && targetGeography) && <button
         disabled={busy}
         className="button button-primary"
         onClick={() => run("research")}
       >
         Build company report (3 Tavily searches)
-      </button>
-      {["DISCOVERED", "QUALIFIED"].includes(status) && (
+      </button>}
+      {!(targetIndustry && targetGeography) && ["DISCOVERED", "QUALIFIED"].includes(status) && (
         <>
           <h3>Check fit against your business profile</h3>
           <label className="field">
@@ -122,10 +131,14 @@ export function OutreachDraft({
               onChange={(e) => setGeography(e.target.value)}
             />
           </label>
+          <label className="field">
+            Employee count (if confirmed)
+            <input type="number" min="1" step="1" value={employeeCount} onChange={event => setEmployeeCount(event.target.value)} placeholder="Unknown" />
+          </label>
           <button
             className="button button-primary"
             disabled={busy || !industry || !geography}
-            onClick={() => run("score", { industry, geography })}
+            onClick={() => run("score", { industry, geography, ...(employeeCount ? { employeeCount: Number(employeeCount) } : {}) })}
           >
             Score existing evidence
           </button>
@@ -133,7 +146,7 @@ export function OutreachDraft({
             type="button"
             className="button button-primary"
             disabled={busy || !industry || !geography}
-            onClick={() => run("review", { industry, geography })}
+            onClick={() => run("review", { industry, geography, ...(employeeCount ? { employeeCount: Number(employeeCount) } : {}) })}
           >
             Research and qualify together
           </button>
@@ -147,6 +160,8 @@ export function OutreachDraft({
         (!flow || flow.state === "DRAFT") && (
           <>
             <h3>Personalize the first email</h3>
+            <button type="button" className="button button-primary" disabled={busy || !evidence.some(item => item.confidence === "VERIFIED")} onClick={() => run("generate")}>Draft from business knowledge</button>
+            {!evidence.some(item => item.confidence === "VERIFIED") && <p>Check a source below to enable a grounded draft.</p>}
             <label className="field">
               Source
               <select
@@ -175,6 +190,7 @@ export function OutreachDraft({
                 >
                   Verify on original page
                 </a>
+                {selected.confidence !== "VERIFIED" && <button type="button" className="button" disabled={busy} onClick={() => run("verify_source", { evidenceId: selected.id })}>I checked this source</button>}
               </>
             )}
             <label className="field">
@@ -193,14 +209,6 @@ export function OutreachDraft({
                 onChange={(e) => setSolution(e.target.value)}
               />
             </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={cloud}
-                onChange={(e) => useCloud(e.target.checked)}
-              />{" "}
-              Share draft with OpenAI for editing (optional)
-            </label>
             <button
               className="button button-primary"
               disabled={
@@ -210,7 +218,7 @@ export function OutreachDraft({
                 !selected?.observation.includes(quote)
               }
               onClick={() =>
-                run("compose", { evidenceId: source, quote, solution, cloud })
+                run("compose", { evidenceId: source, quote, solution })
               }
             >
               Prepare personalized draft
@@ -254,6 +262,7 @@ export function OutreachDraft({
             >
               Save draft
             </button>
+            {pilotOn && sender && saved && <button type="button" className="button" disabled={busy} onClick={() => { if (window.confirm("Queue this exact message to " + email.recipient + "?")) void run("queue", { ...email, sender, approved: true }); }}>Approve and queue with pilot</button>}
             {sender && saved ? (
               <>
                 {confirm ? (
@@ -290,19 +299,22 @@ export function OutreachDraft({
           <h3>
             {flow.state === "ACCEPTED"
               ? "Accepted by Zoho"
-              : "Check Zoho Sent before taking further action"}
+              : flow.state === "QUEUED" ? "Approved and queued" : "Check Zoho Sent before taking further action"}
           </h3>
           <p>
             {flow.recipient} / {flow.subject}
           </p>
           <p style={{ whiteSpace: "pre-wrap" }}>{flow.body}</p>
+          {flow.state === "QUEUED" && <button type="button" className="button" disabled={busy} onClick={() => run("cancel_queue")}>Cancel queued send</button>}
         </>
       )}
       {flow?.state === "ACCEPTED" && (
         <>
           <h3>Conversation</h3>
+          {flow.sentMailId ? <><button type="button" className="button" disabled={busy} onClick={() => run("sync")}>Sync this conversation</button><p>Zoho matches replies by sender and message ID. Scheduled sync runs every five minutes when enabled.</p></> : <p>This send has no Zoho message ID. You can record a reply manually.</p>}
+          {flow.reply && <a href="/settings" className="text-link">Open reply drafts in Settings</a>}
           {flow.reply ? (
-            <p>{flow.replyIntent && <strong>{flow.replyIntent} · </strong>}{flow.reply}</p>
+            <p style={{ whiteSpace: "pre-line" }}>{flow.replyIntent && <strong>{flow.replyIntent} · </strong>}{flow.reply}</p>
           ) : (
             <>
               <label className="field">

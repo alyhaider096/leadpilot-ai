@@ -31,7 +31,7 @@ export class OverviewController {
     const countries = new Map<string, number>();
     for (const lead of sourcedLeads) {
       const observation = lead.evidence[0]?.observation;
-      const market = observation?.split('. Reviewer confirmed company and location. Source excerpt: ')[0].split(' · ').at(-1);
+      const market = observation?.split(/\. (?:Reviewer confirmed company and location|Automated map match)\. Source excerpt: /)[0].split(' · ').at(-1);
       const parts = market?.split(', ') ?? [];
       const country = parts.length >= 3 ? parts.at(-1)?.trim() : undefined;
       if (!country) continue;

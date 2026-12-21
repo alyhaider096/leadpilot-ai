@@ -20,3 +20,13 @@ describe('Tavily company candidates', () => {
     expect(items[0].locationStatus).toBe('review');
   });
 });
+
+it('accepts treating practices and excludes agencies targeting the same market', () => {
+  const results = discoveryCandidates([
+    {url:'https://agency.example.uk/clinics',title:'Glasgow Healthcare Marketing Agency',content:'We help private clinics in Glasgow get booked appointments.'},
+    {url:'https://agency-two.example.uk/for/gps',title:'GP surgery websites in Glasgow',content:'Website design for doctors. Dedicated online booking for healthcare clients in Glasgow.'},
+    {url:'https://practice.example.uk/contact',title:'Private GP Glasgow',content:'Our Glasgow clinic sees patients in Scotland. Call us to book an appointment.'},
+  ],{industry:'Healthcare',city:'Glasgow',region:'Scotland',country:'United Kingdom'});
+  expect(results).toHaveLength(1);
+  expect(results[0]).toMatchObject({providerId:'practice.example.uk',locationStatus:'supported',fitSignal:expect.stringContaining('Phone contact')});
+});

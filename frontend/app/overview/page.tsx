@@ -1,3 +1,4 @@
+import { IntegrationSummary } from "@/components/integration-summary";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CheckCircle2, CircleDot, Clock3, Search } from "lucide-react";
 import { SalesAnalytics, type SalesAnalyticsData } from "@/components/sales-analytics";
@@ -18,6 +19,7 @@ export default async function OverviewPage() {
     <div className="topline"><span className="topline-label">WORKSPACE / OVERVIEW</span><span className="topline-right"><span className={`small-indicator ${overview ? "online" : "offline"}`} />{overview ? "Data connected" : "Data unavailable"}</span></div>
     <div className="crm-head"><div><span className="eyebrow">GOOD TO SEE YOU</span><h1>Make your next move clear.</h1><p>{account.organization.name} · A focused view of the businesses in your pipeline.</p></div><Link href="/leads" className="button button-primary">Review leads <ArrowUpRight size={17} /></Link></div>
     {!overview && <div className="connection-notice" role="alert">The CRM data could not load. Start the NestJS API and refresh this page.</div>}
+    <IntegrationSummary />
     <section className="crm-metrics" aria-label="Pipeline counts">
       <div><span>TOTAL COMPANIES</span><strong>{counts?.total ?? "—"}</strong><small>Saved in your workspace</small><Search size={19} /></div>
       <div><span>IN REVIEW</span><strong>{counts?.discovered ?? "—"}</strong><small>Need a decision</small><Clock3 size={19} /></div>
