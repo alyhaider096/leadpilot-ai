@@ -7,7 +7,13 @@ describe('OSM discovery normalization', () => {
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({ companyName: 'Sample Clinic', website: 'https://example.org/', sourceUrl: 'https://www.openstreetmap.org/node/123' });
     expect(result[0].observation).toContain('does not verify buying intent');
-    expect(JSON.stringify(result[0])).not.toMatch(/email/i);
+    expect(result[0].email).toBeNull();
+  });
+  it('returns only an email actually listed on the map', () => {
+    const result = mapOsmElements([{ type: 'node', id: 5, tags: { name: 'Example Clinic', 'contact:email': 'info@example.org' } }], input);
+    expect(result[0].email).toBe('info@example.org');
+    expect(result[0].observation).toContain('info@example.org');
+    expect(mapOsmElements([{ type: 'node', id: 6, tags: { name: 'Other Clinic', email: 'not-an-email' } }], input)[0].email).toBeNull();
   });
   it('rejects invalid websites, missing names, and duplicate listings', () => {
     const result = mapOsmElements([
@@ -19,6 +25,14 @@ describe('OSM discovery normalization', () => {
     expect(result).toHaveLength(1);
     expect(result[0].website).toBeNull();
   });
+});
+
+it("searches Islamabad for named construction businesses", () => {
+  const { query, target } = buildLocalQuery({ industry: "Construction companies", city: "Islamabad", country: "Pakistan" });
+  expect(target.category).toBe("Construction business");
+  expect(query).toContain('nwr(33.59,72.91,33.79,73.23)["office"="construction_company"]["name"]');
+  expect(query).toContain('["office"="company"]["company"="construction"]["name"]');
+  expect(query).toContain('["craft"="builder"]["name"]');
 });
 
 it("bounds Islamabad gym searches to facility tags and rejects invalid location input", () => {
@@ -42,4 +56,10 @@ it("keeps public-facing gyms and skips institutional and restricted listings", a
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({ companyName: "Example Fitness", phone: "+92 51 1234567", website: null });
   } finally { fetch.mockRestore(); }
+});
+
+it("uses a bounded search for Rawalpindi dentists even when the optional region is misspelled", () => {
+  const { query } = buildLocalQuery({ industry: "Dental clinics", city: "Rawalpindi", country: "Pakistan", region: "pujab rawalpindi" });
+  expect(query).toContain('nwr(33.51,72.96,33.66,73.17)["amenity"="dentist"]["name"]');
+  expect(query).not.toContain("area.country");
 });

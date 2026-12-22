@@ -30,3 +30,12 @@ it('accepts treating practices and excludes agencies targeting the same market',
   expect(results).toHaveLength(1);
   expect(results[0]).toMatchObject({providerId:'practice.example.uk',locationStatus:'supported',fitSignal:expect.stringContaining('Phone contact')});
 });
+
+it('excludes healthcare reviews and contact listings from company discovery', () => {
+  const results = discoveryCandidates([
+    { url: 'https://reviews.example.uk/clinic', title: 'Smile Stylist Dental Clinics, Manchester: Reviews and contact', content: 'Dental clinic in Manchester, United Kingdom.' },
+    { url: 'https://practice.example.uk/contact', title: 'Contact | Manchester Dental Practice', content: 'Our dental practice treats patients in Manchester, United Kingdom.' },
+  ], market);
+
+  expect(results.map((result) => result.providerId)).toEqual(['practice.example.uk']);
+});

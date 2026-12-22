@@ -32,8 +32,8 @@ export class TavilyDiscoveryDto {
   industry!: string;
   @IsString() @MinLength(2) @MaxLength(80)
   city!: string;
-  @IsString() @MinLength(2) @MaxLength(80)
-  region!: string;
+  @IsOptional() @IsString() @MaxLength(80)
+  region?: string;
   @IsString() @MinLength(2) @MaxLength(80)
   country!: string;
 }

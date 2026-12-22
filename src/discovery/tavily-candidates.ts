@@ -25,7 +25,7 @@ const medicalProvider = /\b(patient[s]?|dentistry|dental|treatments?|private gp|
 export function discoveryCandidates(results: SearchResult[], input: TavilyDiscoveryDto) {
   const healthcare = isHealthcareBuyer(input.industry);
   const city = fold(input.city);
-  const region = fold(input.region);
+  const region = fold(input.region ?? "");
   const country = fold(input.country);
   const byDomain = new Map<string, {providerId:string;companyName:string;website:string;sourceUrl:string;observation:string;city:string;category:string;locationStatus:string; fitSignal?:string; score:number}>();
   results.forEach(result => {
@@ -37,6 +37,7 @@ export function discoveryCandidates(results: SearchResult[], input: TavilyDiscov
         directoryTitle.test(result.title.trim())) return;
 
     if (/^\/(?:search|directory|listing|category|companies)\b/i.test(url.pathname) ||
+        (healthcare && /[:|–—-]\s*(?:reviews?\s+(?:and|&)\s+contact|ratings?\s+(?:and|&)\s+reviews?)\b/i.test(result.title)) ||
         /^(?:dentists|dental clinics|dental practices) (?:in|near)\b/i.test(result.title.trim())) return;
     const raw = result.content.replace(/\s+/g, ' ').trim();
     if (directoryContent.test(result.title + ' ' + raw)) return;

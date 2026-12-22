@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { mapTavilyResults, publicDomain } from "../discovery/tavily.provider";
+import { mapTavilyResults, MAX_TAVILY_EXCERPT_LENGTH, MAX_TAVILY_SOURCE_URL_LENGTH, publicDomain } from "../discovery/tavily.provider";
 import {
   BadRequestException,
   ConflictException,
@@ -75,8 +75,8 @@ export class LeadsService {
     const excerpts = z
       .array(
         z.object({
-          sourceUrl: z.string().max(2048),
-          observation: z.string().trim().min(1).max(700),
+          sourceUrl: z.string().max(MAX_TAVILY_SOURCE_URL_LENGTH),
+          observation: z.string().trim().min(1).max(MAX_TAVILY_EXCERPT_LENGTH),
         }),
       )
       .max(3)

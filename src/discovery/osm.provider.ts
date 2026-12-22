@@ -26,6 +26,7 @@ const countryCodes: Record<string, string> = {
 const cityBounds: Record<string, string> = {
   'PK/islamabad': '33.59,72.91,33.79,73.23',
   'PK/lahore': '31.43,74.25,31.64,74.49',
+  'PK/rawalpindi': '33.51,72.96,33.66,73.17',
   'GB/glasgow': '55.79,-4.40,55.94,-4.07',
 };
 
@@ -37,6 +38,11 @@ const localCategories: { match: RegExp; label: string; filters: string[] }[] = [
   { match: /clinic|healthcare|health care/i, label: 'Clinic', filters: ['["amenity"="clinic"]', '["healthcare"="clinic"]', '["amenity"="doctors"]', '["healthcare"="doctor"]'] },
   { match: /gym|fitness/i, label: 'Gym or fitness centre', filters: ['["leisure"="fitness_centre"]', '["amenity"="gym"]', '["leisure"="sports_centre"]["sport"~"(^|;)(fitness|bodybuilding|weightlifting)(;|$)"]'] },
   { match: /cleaning/i, label: 'Cleaning company', filters: ['["craft"="cleaning"]', '["office"="cleaning"]'] },
+  {
+    match: /\b(?:construction|builders?|contractors?)\b/i,
+    label: 'Construction business',
+    filters: ['["office"="construction_company"]', '["office"="company"]["company"="construction"]', '["craft"="builder"]'],
+  },
   { match: /estate agenc|real estate|property agenc/i, label: 'Estate agency', filters: ['["office"="estate_agent"]'] },
   { match: /hotel/i, label: 'Hotel', filters: ['["tourism"="hotel"]'] },
   { match: /restaurant/i, label: 'Restaurant', filters: ['["amenity"="restaurant"]'] },
@@ -62,7 +68,7 @@ export function buildLocalQuery(input: LocalDiscoveryDto) {
   }
   const category = localCategories.find(({ match }) => match.test(input.industry));
   if (!category) {
-    throw new BadRequestException('Map discovery supports clinics, doctors, dentists, hospitals, gyms, cleaning firms, estate agencies, hotels, restaurants, salons, accountants, and law firms. Other sectors can use Web search.');
+    throw new BadRequestException('Map discovery supports clinics, doctors, dentists, hospitals, gyms, cleaning firms, construction businesses, estate agencies, hotels, restaurants, salons, accountants, and law firms. Other sectors can use Web search.');
   }
   const bounds = cityBounds[code + '/' + city.toLowerCase()];
   const cityPattern = city.replace(/[.()+]/g, character => '\\\\' + character);
@@ -86,6 +92,7 @@ export type DiscoveryCandidate = {
   city: string;
   category: string;
   phone: string | null;
+  email?: string | null;
   address: string | null;
   coordinates: { lat: number; lon: number } | null;
 };
@@ -117,6 +124,8 @@ function mapListings(elements: Element[], target: MapTarget): DiscoveryCandidate
     const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
     const address = [street, tags['addr:suburb'], tags['addr:city'], tags['addr:postcode']].filter(Boolean).join(', ').slice(0, 240) || null;
     const phone = (tags['contact:phone'] || tags.phone)?.trim().slice(0, 100) || null;
+    const rawEmail = (tags['contact:email'] || tags.email)?.trim().toLowerCase() || '';
+    const email = rawEmail.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(rawEmail) ? rawEmail : null;
     const lat = element.center?.lat ?? element.lat;
     const lon = element.center?.lon ?? element.lon;
     const coordinates = typeof lat === 'number' && Number.isFinite(lat) && Math.abs(lat) <= 90
@@ -130,11 +139,13 @@ function mapListings(elements: Element[], target: MapTarget): DiscoveryCandidate
         'OpenStreetMap lists ' + name + ' as ' + target.category + ' in the search area for ' + target.city + '.',
         address ? 'Listed address: ' + address + '.' : '',
         phone ? 'Listed business phone: ' + phone + '.' : '',
+        email ? 'Listed business email: ' + email + '.' : '',
         coordinates ? 'Map coordinates: ' + coordinates.lat + ', ' + coordinates.lon + '.' : '',
         'The listing does not verify buying intent, contact details, or current operations.',
       ].filter(Boolean).join(' '),
       ...target,
       phone,
+      email,
       address,
       coordinates,
     }];
@@ -151,9 +162,9 @@ export class OsmProvider {
     return mapOsmElements(await this.query(query, timeoutMs, mirror), input);
   }
 
-  async searchLocal(input: LocalDiscoveryDto) {
+  async searchLocal(input: LocalDiscoveryDto, timeoutMs = 24000) {
     const { query, target, mirror } = buildLocalQuery(input);
-    return mapListings(await this.query(query, 24000, mirror), target);
+    return mapListings(await this.query(query, timeoutMs, mirror), target);
   }
 
   private async query(query: string, timeoutMs: number, mirror?: string): Promise<Element[]> {
@@ -162,7 +173,7 @@ export class OsmProvider {
     for (const source of sources) {
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
-      const requestTimeout = source === endpoint && mirror ? Math.min(remaining, 14000) : remaining;
+      const requestTimeout = source === endpoint && mirror ? Math.min(remaining, Math.floor(timeoutMs * 0.6)) : remaining;
       try {
         const response = await fetch(source, {
           method: 'POST',

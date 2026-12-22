@@ -1,13 +1,25 @@
 import { LeadsService } from "../leads/leads.service";
 import { publicDomain } from "./public-domain";
 import { ProviderKeysService } from "./provider-keys.service";
-import { ConflictException, HttpException, HttpStatus, Injectable } from "@nestjs/common";
+import { ConflictException, HttpException, HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { DiscoveryResearchDto, DiscoverySearchDto, LocalDiscoveryDto, TavilyDiscoveryDto } from "./discovery.dto";
 import { DiscoveryCandidate, OsmProvider } from "./osm.provider";
 import { TavilyProvider } from "./tavily.provider";
 
+export function sourceCoverage(candidate: DiscoveryCandidate, websiteCorroborated = false) {
+  const breakdown = [
+    { label: "Named category and map search area", points: 50, present: true },
+    { label: "Website listed", points: 10, present: Boolean(candidate.website) },
+    { label: "Address listed", points: 10, present: Boolean(candidate.address) },
+    { label: "Phone listed", points: 10, present: Boolean(candidate.phone) },
+    { label: "Company name corroborated on website", points: 20, present: websiteCorroborated },
+  ];
+  return { coverageScore: breakdown.reduce((total, item) => total + (item.present ? item.points : 0), 0), coverageBreakdown: breakdown };
+}
+
 @Injectable()
 export class DiscoveryService {
+  private readonly logger = new Logger(DiscoveryService.name);
   private readonly lastRun = new Map<string, number>();
   private readonly lastResearch = new Map<string, number>();
   constructor(
@@ -21,6 +33,10 @@ export class DiscoveryService {
 
   async findCompanies(organizationId: string, input: TavilyDiscoveryDto) {
     if (input.includeMap) return this.searchLocal(organizationId, { ...input, autoReview: true });
+    return this.searchWeb(organizationId, input);
+  }
+
+  private async searchWeb(organizationId: string, input: TavilyDiscoveryDto) {
     const { apiKey } = await this.keys.resolve(organizationId, "tavily");
     if (!apiKey) throw new HttpException("Configure Tavily in Settings first.", HttpStatus.SERVICE_UNAVAILABLE);
     if (!this.reserveTavilySearch(organizationId)) {
@@ -54,12 +70,32 @@ export class DiscoveryService {
     this.reserveMapSearch(organizationId);
     const websiteBrief = /\b(no (?:existing )?website|without (?:a )?website|needs? (?:a |an )?(?:new )?website)\b/i.test(input.brief ?? "");
     const bookingBrief = /\b(?:appointments?|booking|bookings|scheduling)\b/i.test(input.brief ?? "");
-    const candidates = (await this.osm.searchLocal(input)).map(candidate => ({
-      ...candidate, fitScore: 50,
+    const combined = Boolean(input.researchListing || input.autoReview);
+    let mapUnavailable = false;
+    const listings = await this.osm.searchLocal(input, combined ? 12000 : undefined).catch(error => {
+      if (!combined || !(error instanceof HttpException) || error.getStatus() !== 503) throw error;
+      mapUnavailable = true;
+      return [];
+    });
+    const candidates = listings.map(candidate => ({
+      ...candidate, ...sourceCoverage(candidate),
       ...(websiteBrief && !candidate.website ? { fitSignal: "No website is listed on OpenStreetMap. Check whether the business has a site before proposing one." } : {}),
     }));
     if (websiteBrief) candidates.sort((a, b) => Number(Boolean(a.website)) - Number(Boolean(b.website)));
     const market = { city: input.city.trim(), region: input.region?.trim() || "", country: input.country.trim() };
+    if (!candidates.length && combined) {
+      const mapNote = mapUnavailable ? "OpenStreetMap did not respond in time." : "No map listings were found.";
+      try {
+        const web = await this.searchWeb(organizationId, { ...input, ...market });
+        return { ...web, note: mapNote + " Tavily searched the web for candidates to review. " + web.note };
+      } catch (error) {
+        if (!(error instanceof HttpException)) throw error;
+        return {
+          provider: "OpenStreetMap / Overpass", market, candidates, searchedAt: new Date().toISOString(),
+          note: mapNote + " " + error.message,
+        };
+      }
+    }
     const outcome = input.researchListing || input.autoReview ? await this.researchMapCandidate(organizationId, input, candidates, bookingBrief) : null;
     return {
       provider: "OpenStreetMap / Overpass",
@@ -98,8 +134,8 @@ export class DiscoveryService {
         ? "The website excerpts mention online booking. Check how the current system works."
         : phoneBooking ? "Phone booking is mentioned in the website excerpts. Verify how appointments are handled."
         : "The website excerpts do not establish how customers book." : undefined;
-      const result = { providerId: candidate.providerId, fitScore: score, fitSignal, needSourceUrl: bookingBrief ? bookingProof?.sourceUrl : undefined, websiteResearch: { ...report, observations } };
-      if (score <= 60) return { candidate: result, credits: report.credits, note: "The website excerpts did not corroborate the business name. Review the sources before saving." };
+      const result = { providerId: candidate.providerId, ...sourceCoverage(candidate, confirmed), fitSignal, needSourceUrl: bookingBrief ? bookingProof?.sourceUrl : undefined, websiteResearch: { ...report, observations } };
+      if (!confirmed) return { candidate: result, credits: report.credits, note: "The website excerpts did not corroborate the business name. Review the sources before saving." };
       if (!input.autoReview) return { candidate: result, credits: report.credits, note: "Website research is ready to review." };
       if (bookingBrief) return { candidate: result, credits: report.credits,
         note: "A booking need requires manual review of the source before saving." };
@@ -111,8 +147,13 @@ export class DiscoveryService {
         }, { score, rationale: "Source match: 30 category + 20 map area + 20 website identity" + (candidate.address ? " + 10 listed address" : "") + (candidate.phone ? " + 10 listed phone" : "") + ". Review buying fit, contact and outreach separately." });
         return { candidate: { ...result, leadId: lead.id }, credits: report.credits, note: candidate.companyName + " was added to CRM review with its sources." };
       } catch (error) {
-        if (!(error instanceof ConflictException)) throw error;
-        return { candidate: result, credits: report.credits, note: "This company is already in your CRM." };
+        if (error instanceof ConflictException) {
+          return { candidate: result, credits: report.credits, note: "This company is already in your CRM." };
+        }
+        this.logger.warn("Could not save the researched listing to CRM review: " +
+          (error instanceof Error ? error.name : "unknown error"));
+        return { candidate: result, credits: report.credits,
+          note: "The researched listing could not be saved automatically. The search results are available for review." };
       }
     }
     return { note: "Automatic review needs a new listing with a published business website." };
@@ -127,6 +168,20 @@ export class DiscoveryService {
       throw new HttpException("Wait one minute before another map search.", HttpStatus.TOO_MANY_REQUESTS);
     }
     this.lastRun.set(organizationId, now);
+  }
+
+  async researchName(organizationId: string, companyName: string, city: string) {
+    const { apiKey } = await this.keys.resolve(organizationId, "tavily");
+    if (!apiKey) throw new HttpException("Configure Tavily in Settings first.", HttpStatus.SERVICE_UNAVAILABLE);
+    if (!this.reserveTavilySearch(organizationId)) throw new HttpException("The two-search Tavily budget has been used. Try again later.", HttpStatus.TOO_MANY_REQUESTS);
+    return this.tavily.researchByName(companyName, city, apiKey);
+  }
+
+  async researchBuyerRoles(organizationId: string, input: DiscoveryResearchDto, roles: string[]) {
+    const { apiKey } = await this.keys.resolve(organizationId, "tavily");
+    if (!apiKey) throw new HttpException("Configure Tavily in Settings first.", HttpStatus.SERVICE_UNAVAILABLE);
+    if (!this.reserveTavilySearch(organizationId)) throw new HttpException("The two-search Tavily budget has been used. Try again later.", HttpStatus.TOO_MANY_REQUESTS);
+    return this.tavily.research(input, "leadership team about " + roles.join(" OR "), apiKey);
   }
 
   async research(
@@ -144,41 +199,7 @@ export class DiscoveryService {
     this.lastResearch.set(organizationId, now);
     const { apiKey } = await this.keys.resolve(organizationId, "tavily");
     if (!report) return this.tavily.research(input, topic, apiKey);
-    const topics = [
-      "services",
-      "about history",
-      "services case studies results",
-    ];
-    const reports = await Promise.all(
-      topics.map((topic) => this.tavily.research(input, topic, apiKey)),
-    );
-    const seen = new Set<string>();
-    const observations = reports.flatMap((result, index) =>
-      result.observations.flatMap((item) => {
-        const key = item.sourceUrl + "|" + item.observation;
-        if (seen.has(key) || !item.observation) return [];
-        seen.add(key);
-        return [
-          {
-            ...item,
-            observation:
-              "[" +
-              topics[index] +
-              "] " +
-              item.title +
-              " - " +
-              item.observation,
-          },
-        ];
-      }),
-    );
-    return {
-      ...reports[0],
-      observations,
-      credits: reports.some((r) => r.credits === null)
-        ? null
-        : reports.reduce((sum, r) => sum + (r.credits ?? 0), 0),
-    };
+    return this.tavily.research(input, "official company services company background past projects case studies published results", apiKey);
   }
 }
 
